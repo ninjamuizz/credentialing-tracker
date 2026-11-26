@@ -1,0 +1,101 @@
+{
+  "name": "Notification",
+  "description": "An in-app alert for a rep or manager, cleared automatically when resolved.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Title"
+    },
+    "message": {
+      "type": "string",
+      "title": "Message"
+    },
+    "priority": {
+      "type": "string",
+      "title": "Priority",
+      "enum": [
+        "high",
+        "normal"
+      ],
+      "enumColors": [
+        "red",
+        "gray"
+      ],
+      "default": "normal"
+    },
+    "link": {
+      "type": "string",
+      "title": "Link"
+    },
+    "cleared": {
+      "type": "boolean",
+      "title": "Cleared",
+      "default": false
+    },
+    "kind": {
+      "type": "string",
+      "title": "Dedupe key"
+    },
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "assignee_email": {
+      "type": "string",
+      "title": "Assignee email"
+    },
+    "days_missing": {
+      "type": "number",
+      "title": "Days missing"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

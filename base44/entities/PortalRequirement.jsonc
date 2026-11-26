@@ -1,0 +1,108 @@
+{
+  "name": "PortalRequirement",
+  "description": "A portal login a provider must have before applications can be filed.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "portal_name": {
+      "type": "string",
+      "title": "Portal"
+    },
+    "required_by_payers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Required by payers"
+    },
+    "state": {
+      "type": "string",
+      "title": "State",
+      "enum": [
+        "available",
+        "required_not_available",
+        "not_required"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "required_not_available"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes"
+    },
+    "flagged_date": {
+      "type": "string",
+      "title": "Flagged date",
+      "format": "date"
+    }
+  },
+  "required": [
+    "provider_id",
+    "portal_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    }
+  }
+}

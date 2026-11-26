@@ -1,0 +1,168 @@
+{
+  "name": "ChecklistItem",
+  "description": "A document on a provider's Phase 1 readiness checklist.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "label": {
+      "type": "string",
+      "title": "Document name"
+    },
+    "category": {
+      "type": "string",
+      "title": "Category",
+      "enum": [
+        "Identity",
+        "Licence",
+        "DEA",
+        "Malpractice",
+        "Tax",
+        "Banking",
+        "CV",
+        "Board",
+        "Education",
+        "Work history",
+        "State form",
+        "Payer specific"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "red",
+        "green",
+        "pink",
+        "gray",
+        "blue",
+        "gray",
+        "gray",
+        "purple",
+        "orange"
+      ]
+    },
+    "required_by_payers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Required by payers"
+    },
+    "state": {
+      "type": "string",
+      "title": "State",
+      "enum": [
+        "available",
+        "missing",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "missing"
+    },
+    "file_url": {
+      "type": "string",
+      "title": "File"
+    },
+    "file_name": {
+      "type": "string",
+      "title": "File name"
+    },
+    "source": {
+      "type": "string",
+      "title": "Source",
+      "enum": [
+        "linxmd",
+        "manual",
+        "import"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "yellow"
+      ],
+      "default": "manual"
+    },
+    "flagged_date": {
+      "type": "string",
+      "title": "Flagged date",
+      "format": "date"
+    },
+    "not_applicable_reason": {
+      "type": "string",
+      "title": "Not applicable reason"
+    },
+    "expires_on": {
+      "type": "string",
+      "title": "Expires on",
+      "format": "date"
+    }
+  },
+  "required": [
+    "provider_id",
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    }
+  }
+}

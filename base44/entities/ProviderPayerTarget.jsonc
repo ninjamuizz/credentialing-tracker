@@ -1,0 +1,114 @@
+{
+  "name": "ProviderPayerTarget",
+  "description": "One insurance a provider selected on intake, for one state and line of business.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "payer_id": {
+      "type": "string",
+      "title": "Payer"
+    },
+    "payer_name": {
+      "type": "string",
+      "title": "Payer name"
+    },
+    "state": {
+      "type": "string",
+      "title": "State"
+    },
+    "line_of_business": {
+      "type": "string",
+      "title": "Line of business",
+      "enum": [
+        "Medicare",
+        "Medicaid",
+        "Commercial"
+      ],
+      "enumColors": [
+        "purple",
+        "pink",
+        "blue"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "title": "Source",
+      "enum": [
+        "linxmd",
+        "manual",
+        "import"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "yellow"
+      ],
+      "default": "manual"
+    }
+  },
+  "required": [
+    "provider_id",
+    "payer_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    }
+  }
+}

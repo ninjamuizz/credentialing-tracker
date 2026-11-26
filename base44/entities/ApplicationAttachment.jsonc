@@ -1,0 +1,108 @@
+{
+  "name": "ApplicationAttachment",
+  "description": "A contract or letter received for an approved application.",
+  "type": "object",
+  "properties": {
+    "application_id": {
+      "type": "string",
+      "title": "Application"
+    },
+    "type": {
+      "type": "string",
+      "title": "Attachment type",
+      "enum": [
+        "contract",
+        "welcome_letter",
+        "fee_schedule",
+        "provider_id_letter",
+        "effective_date_letter",
+        "screenshot",
+        "other"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "purple",
+        "pink",
+        "gray",
+        "gray"
+      ]
+    },
+    "file_url": {
+      "type": "string",
+      "title": "File"
+    },
+    "file_name": {
+      "type": "string",
+      "title": "File name"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "application_id",
+    "type",
+    "file_url"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    }
+  }
+}

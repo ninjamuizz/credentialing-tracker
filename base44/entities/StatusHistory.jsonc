@@ -1,0 +1,75 @@
+{
+  "name": "StatusHistory",
+  "description": "Automatic, immutable log of every application status change.",
+  "type": "object",
+  "properties": {
+    "application_id": {
+      "type": "string",
+      "title": "Application"
+    },
+    "from_status": {
+      "type": "string",
+      "title": "From status"
+    },
+    "to_status": {
+      "type": "string",
+      "title": "To status"
+    },
+    "reason": {
+      "type": "string",
+      "title": "Reason"
+    },
+    "changed_by": {
+      "type": "string",
+      "title": "Changed by"
+    },
+    "date": {
+      "type": "string",
+      "title": "Date"
+    }
+  },
+  "required": [
+    "application_id",
+    "to_status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

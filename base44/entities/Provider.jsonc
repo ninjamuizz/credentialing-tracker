@@ -1,0 +1,137 @@
+{
+  "name": "Provider",
+  "description": "A clinician going through readiness and payer credentialing.",
+  "type": "object",
+  "properties": {
+    "practice_id": {
+      "type": "string",
+      "title": "Practice"
+    },
+    "full_name": {
+      "type": "string",
+      "title": "Full name"
+    },
+    "credentials": {
+      "type": "string",
+      "title": "Credentials"
+    },
+    "specialty": {
+      "type": "string",
+      "title": "Specialty"
+    },
+    "npi": {
+      "type": "string",
+      "title": "Individual NPI"
+    },
+    "caqh_id": {
+      "type": "string",
+      "title": "CAQH ID"
+    },
+    "email": {
+      "type": "string",
+      "title": "Email"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone"
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "States"
+    },
+    "linxmd_provider_id": {
+      "type": "string",
+      "title": "LinxMD provider ID"
+    },
+    "linxmd_profile_url": {
+      "type": "string",
+      "title": "LinxMD profile URL"
+    },
+    "assigned_rep": {
+      "type": "string",
+      "title": "Assigned rep"
+    },
+    "intake_status": {
+      "type": "string",
+      "title": "Intake status",
+      "enum": [
+        "not_started",
+        "submitted",
+        "synced",
+        "manual"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "not_started"
+    },
+    "intake_submitted_date": {
+      "type": "string",
+      "title": "Intake submitted date",
+      "format": "date"
+    },
+    "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+    }
+  },
+  "required": [
+    "full_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

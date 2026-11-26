@@ -1,0 +1,120 @@
+{
+  "name": "Followup",
+  "description": "An immutable record of a conversation about an application.",
+  "type": "object",
+  "properties": {
+    "application_id": {
+      "type": "string",
+      "title": "Application"
+    },
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "date": {
+      "type": "string",
+      "title": "Date",
+      "format": "date"
+    },
+    "method": {
+      "type": "string",
+      "title": "Method",
+      "enum": [
+        "phone",
+        "email",
+        "portal",
+        "fax",
+        "in_person"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "purple",
+        "gray",
+        "green"
+      ]
+    },
+    "contact_person": {
+      "type": "string",
+      "title": "Who we spoke with"
+    },
+    "call_reference": {
+      "type": "string",
+      "title": "Call reference number"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary"
+    },
+    "outcome": {
+      "type": "string",
+      "title": "Outcome",
+      "enum": [
+        "no_change",
+        "progress",
+        "info_requested",
+        "approved",
+        "denied"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "orange",
+        "green",
+        "red"
+      ]
+    },
+    "next_step": {
+      "type": "string",
+      "title": "Next step"
+    },
+    "author": {
+      "type": "string",
+      "title": "Recorded by"
+    }
+  },
+  "required": [
+    "application_id",
+    "summary"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

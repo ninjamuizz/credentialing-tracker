@@ -1,0 +1,107 @@
+{
+  "name": "Payer",
+  "description": "An insurance payer the team enrolls providers with.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Payer name"
+    },
+    "type": {
+      "type": "string",
+      "title": "Payer type",
+      "enum": [
+        "Commercial",
+        "Medicare",
+        "Medicaid",
+        "Medicare Advantage",
+        "Tricare",
+        "VA"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "green",
+        "yellow",
+        "gray"
+      ]
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "States served"
+    },
+    "portal_name": {
+      "type": "string",
+      "title": "Portal name"
+    },
+    "portal_url": {
+      "type": "string",
+      "title": "Portal URL"
+    },
+    "typical_processing_days": {
+      "type": "number",
+      "title": "Typical processing days"
+    },
+    "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

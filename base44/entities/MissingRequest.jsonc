@@ -1,0 +1,177 @@
+{
+  "name": "MissingRequest",
+  "description": "A request sent to a provider for a missing document or portal, with proof and reply.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "target_type": {
+      "type": "string",
+      "title": "Target type",
+      "enum": [
+        "checklist",
+        "portal"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "target_id": {
+      "type": "string",
+      "title": "Target record"
+    },
+    "target_label": {
+      "type": "string",
+      "title": "Target name"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "request_sent",
+        "pending",
+        "no_response",
+        "received"
+      ],
+      "enumColors": [
+        "blue",
+        "orange",
+        "red",
+        "green"
+      ],
+      "default": "request_sent"
+    },
+    "sent_date": {
+      "type": "string",
+      "title": "Sent at"
+    },
+    "channel": {
+      "type": "string",
+      "title": "Channel",
+      "enum": [
+        "email",
+        "whatsapp",
+        "sms",
+        "phone",
+        "portal_message"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "yellow",
+        "gray"
+      ]
+    },
+    "sent_by": {
+      "type": "string",
+      "title": "Sent by"
+    },
+    "message": {
+      "type": "string",
+      "title": "Message sent"
+    },
+    "request_screenshot": {
+      "type": "string",
+      "title": "Screenshot of request"
+    },
+    "request_screenshot_name": {
+      "type": "string",
+      "title": "Screenshot file name"
+    },
+    "provider_reply_text": {
+      "type": "string",
+      "title": "Provider reply"
+    },
+    "reply_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Reply files"
+    },
+    "reply_date": {
+      "type": "string",
+      "title": "Reply date"
+    },
+    "follow_up_count": {
+      "type": "number",
+      "title": "Follow-up count",
+      "default": 0
+    },
+    "last_follow_up_date": {
+      "type": "string",
+      "title": "Last follow-up date"
+    },
+    "next_follow_up_date": {
+      "type": "string",
+      "title": "Next follow-up date",
+      "format": "date"
+    }
+  },
+  "required": [
+    "provider_id",
+    "target_label"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    }
+  }
+}

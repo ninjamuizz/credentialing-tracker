@@ -1,0 +1,106 @@
+{
+  "name": "AppSettings",
+  "description": "Workspace configuration for integrations, escalation and billing.",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "title": "Settings key",
+      "default": "main"
+    },
+    "linxmd_base_url": {
+      "type": "string",
+      "title": "LinxMD base URL",
+      "default": "https://mylinxmd.com"
+    },
+    "linxmd_api_key_set": {
+      "type": "boolean",
+      "title": "LinxMD API key saved",
+      "default": false
+    },
+    "linxmd_webhook_secret_set": {
+      "type": "boolean",
+      "title": "Webhook secret saved",
+      "default": false
+    },
+    "linxmd_intake_link": {
+      "type": "string",
+      "title": "Provider intake link"
+    },
+    "escalation_days": {
+      "type": "number",
+      "title": "Escalate missing items after (days)",
+      "default": 3
+    },
+    "caqh_reattest_days": {
+      "type": "number",
+      "title": "CAQH re-attestation cycle (days)",
+      "default": 120
+    },
+    "billing_rate": {
+      "type": "number",
+      "title": "Billing rate per payer",
+      "default": 75
+    },
+    "manager_email": {
+      "type": "string",
+      "title": "Manager escalation email"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

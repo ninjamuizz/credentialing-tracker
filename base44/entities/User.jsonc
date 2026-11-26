@@ -1,0 +1,34 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "app_role": {
+      "type": "string",
+      "title": "Credentialing role",
+      "enum": [
+        "admin",
+        "manager",
+        "rep",
+        "viewer",
+        "client"
+      ],
+      "enumColors": [
+        "red",
+        "purple",
+        "blue",
+        "gray",
+        "yellow"
+      ],
+      "description": "Working role inside the tracker. Screens and permissions use this; the platform role stays admin/user."
+    },
+    "practice_id": {
+      "type": "string",
+      "title": "Client practice",
+      "description": "For client accounts: the only practice they can see."
+    },
+    "rep_name": {
+      "type": "string",
+      "title": "Rep display name"
+    }
+  }
+}

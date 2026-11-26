@@ -1,0 +1,229 @@
+{
+  "name": "Application",
+  "description": "A payer enrolment application for one provider, payer, state and line of business.",
+  "type": "object",
+  "properties": {
+    "provider_id": {
+      "type": "string",
+      "title": "Provider"
+    },
+    "payer_id": {
+      "type": "string",
+      "title": "Payer"
+    },
+    "payer_name": {
+      "type": "string",
+      "title": "Payer name"
+    },
+    "state": {
+      "type": "string",
+      "title": "State"
+    },
+    "line_of_business": {
+      "type": "string",
+      "title": "Line of business",
+      "enum": [
+        "Medicare",
+        "Medicaid",
+        "Commercial"
+      ],
+      "enumColors": [
+        "purple",
+        "pink",
+        "blue"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "not_started",
+        "submitted",
+        "in_process",
+        "pending",
+        "panel_closed",
+        "approved",
+        "denied",
+        "withdrawn"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "orange",
+        "gray",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "not_started"
+    },
+    "pending_reason": {
+      "type": "string",
+      "title": "Pending reason"
+    },
+    "pending_note": {
+      "type": "string",
+      "title": "Pending note"
+    },
+    "needs_medicare_first": {
+      "type": "string",
+      "title": "Needs Medicare / Medicaid first",
+      "enum": [
+        "no",
+        "medicare",
+        "medicaid",
+        "both"
+      ],
+      "enumColors": [
+        "gray",
+        "purple",
+        "pink",
+        "orange"
+      ],
+      "default": "no"
+    },
+    "blocked_by_application": {
+      "type": "string",
+      "title": "Blocked by application"
+    },
+    "expected_duration_days": {
+      "type": "number",
+      "title": "Expected days to complete"
+    },
+    "last_worked_date": {
+      "type": "string",
+      "title": "Last worked date",
+      "format": "date"
+    },
+    "submitted_date": {
+      "type": "string",
+      "title": "Submitted date",
+      "format": "date"
+    },
+    "submission_screenshot": {
+      "type": "string",
+      "title": "Submission screenshot"
+    },
+    "submission_screenshot_name": {
+      "type": "string",
+      "title": "Screenshot file name"
+    },
+    "payer_stated_processing_days": {
+      "type": "number",
+      "title": "Payer stated processing days"
+    },
+    "expected_decision_date": {
+      "type": "string",
+      "title": "Expected decision date",
+      "format": "date"
+    },
+    "last_followup_date": {
+      "type": "string",
+      "title": "Last follow-up date",
+      "format": "date"
+    },
+    "next_followup_date": {
+      "type": "string",
+      "title": "Next follow-up date",
+      "format": "date"
+    },
+    "reference_number": {
+      "type": "string",
+      "title": "Reference / ATN"
+    },
+    "effective_date": {
+      "type": "string",
+      "title": "Effective date",
+      "format": "date"
+    },
+    "payer_provider_id": {
+      "type": "string",
+      "title": "Payer provider ID"
+    },
+    "assigned_rep": {
+      "type": "string",
+      "title": "Assigned rep"
+    },
+    "override_reason": {
+      "type": "string",
+      "title": "Manager override reason"
+    },
+    "panel_closed_note": {
+      "type": "string",
+      "title": "Panel closed note"
+    },
+    "panel_closed_date": {
+      "type": "string",
+      "title": "Panel closed date",
+      "format": "date"
+    },
+    "recheck_date": {
+      "type": "string",
+      "title": "Re-check date",
+      "format": "date"
+    },
+    "billing_charged": {
+      "type": "boolean",
+      "title": "Billing charged",
+      "default": false
+    },
+    "billing_month": {
+      "type": "string",
+      "title": "Billing month"
+    }
+  },
+  "required": [
+    "provider_id",
+    "payer_name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

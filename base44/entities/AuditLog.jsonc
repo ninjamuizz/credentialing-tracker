@@ -1,0 +1,95 @@
+{
+  "name": "AuditLog",
+  "description": "Every change made in the tracker, with who made it.",
+  "type": "object",
+  "properties": {
+    "actor": {
+      "type": "string",
+      "title": "Actor"
+    },
+    "actor_email": {
+      "type": "string",
+      "title": "Actor email"
+    },
+    "action": {
+      "type": "string",
+      "title": "Action",
+      "enum": [
+        "create",
+        "update",
+        "delete",
+        "status_change",
+        "import",
+        "sync",
+        "request",
+        "reveal"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "red",
+        "purple",
+        "yellow",
+        "pink",
+        "orange",
+        "gray"
+      ]
+    },
+    "entity": {
+      "type": "string",
+      "title": "Entity"
+    },
+    "entity_id": {
+      "type": "string",
+      "title": "Record"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary"
+    }
+  },
+  "required": [
+    "action",
+    "summary"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
