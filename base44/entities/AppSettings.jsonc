@@ -55,20 +55,6 @@
     "key"
   ],
   "rls": {
-    "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
-    },
     "create": {
       "$or": [
         {
@@ -78,7 +64,21 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
           }
         }
       ]
@@ -92,7 +92,7 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "manager"
           }
         }
       ]
