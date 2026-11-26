@@ -10,7 +10,7 @@ export default function SectionCard({
   noPadding,
 }) {
   return (
-    <section className={cn("card-surface flex flex-col", className)}>
+    <section className={cn("card-surface flex min-w-0 flex-col", className)}>
       {(title || action) && (
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">

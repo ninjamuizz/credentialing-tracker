@@ -1,0 +1,537 @@
+import { secrets } from "base44:runtime";
+
+const DAY = 86400000;
+const today = () => new Date().toISOString().slice(0, 10);
+
+const daysSince = (value) => {
+  if (!value) return 0;
+  return Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY));
+};
+
+const normKey = (value) =>
+  String(value ?? "")
+    .toUpperCase()
+    .replace(/&/g, " AND ")
+    .replace(/[^A-Z0-9 ]/g, " ")
+    .replace(/\b(LLC|L L C|INC|PC|P C|LTD|CO)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const cleanName = (value) =>
+  String(value ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*\.\s*$/, "")
+    .trim();
+
+const cleanPayerName = (value) => {
+  const raw = cleanName(value);
+  const fixes = {
+    "HARVARD PILGRIM HEALTH": "Harvard Pilgrim Health",
+    "PSYCHIATRIC CONSULTANTS WELLNESS OF ATLANTA": "Psychiatric Consultants Wellness of Atlanta",
+  };
+  return fixes[raw.toUpperCase()] || raw;
+};
+
+const list = async (client, name) => {
+  const result = await client.entities[name].list({ limit: 500 });
+  return Array.isArray(result) ? result : result?.items ?? [];
+};
+
+/* ---------------------------------------------------------------- automations */
+
+export async function runAutomations({ client }) {
+  const [providers, checklist, portals, applications, requests, settingsList, notifications] = await Promise.all([
+    list(client, "Provider"),
+    list(client, "ChecklistItem"),
+    list(client, "PortalRequirement"),
+    list(client, "Application"),
+    list(client, "MissingRequest"),
+    list(client, "AppSettings"),
+    list(client, "Notification"),
+  ]);
+  const settings = settingsList[0] || {};
+  const escalationDays = Number(settings.escalation_days ?? 3);
+  const managerEmail = settings.manager_email || "";
+
+  const users = await list(client, "User").catch(() => []);
+  const adminEmails = users.filter((user) => user.role === "admin").map((user) => user.email).filter(Boolean);
+  const emailForRep = (repName) => {
+    if (!repName) return "";
+    const match = users.find((user) => normKey(user.full_name) === normKey(repName));
+    return match?.email || "";
+  };
+  const recipientsFor = (repName) => {
+    const found = [emailForRep(repName), managerEmail, ...adminEmails].filter(Boolean);
+    return [...new Set(found)].slice(0, 3);
+  };
+
+  const desired = [];
+  let markedNoResponse = 0;
+
+  providers.forEach((provider) => {
+    const items = checklist.filter(
+      (item) => item.provider_id === provider.id && item.state === "missing" && (item.required_by_payers || []).length,
+    );
+    const portalItems = portals.filter(
+      (item) =>
+        item.provider_id === provider.id &&
+        item.state === "required_not_available" &&
+        (item.required_by_payers || []).length,
+    );
+    if (!items.length && !portalItems.length) return;
+    const names = [...items.map((item) => item.label), ...portalItems.map((item) => item.portal_name)];
+    const flagged = [...items, ...portalItems].map((item) => item.flagged_date).filter(Boolean).sort();
+    const days = flagged.length ? daysSince(flagged[0]) : 0;
+    const recipients = recipientsFor(provider.assigned_rep);
+    const message = `Missing: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` +${names.length - 5} more` : ""}`;
+
+    recipients.forEach((email) => {
+      desired.push({
+        kind: `missing:${provider.id}`,
+        assignee_email: email,
+        title: `${provider.full_name} is missing ${names.length} item${names.length === 1 ? "" : "s"}`,
+        message: `${message} · ${days} day${days === 1 ? "" : "s"} missing`,
+        priority: "high",
+        link: `/providers/${provider.id}?tab=readiness`,
+        provider_id: provider.id,
+        days_missing: days,
+      });
+    });
+
+    if (days > escalationDays && managerEmail) {
+      desired.push({
+        kind: `escalation:${provider.id}`,
+        assignee_email: managerEmail,
+        title: `Escalation — ${provider.full_name} missing ${days} days`,
+        message,
+        priority: "high",
+        link: `/providers/${provider.id}?tab=readiness`,
+        provider_id: provider.id,
+        days_missing: days,
+      });
+    }
+  });
+
+  applications
+    .filter((app) => ["submitted", "in_process", "pending"].includes(app.status))
+    .forEach((app) => {
+      if (!app.next_followup_date || app.next_followup_date >= today()) return;
+      const provider = providers.find((item) => item.id === app.provider_id);
+      const recipients = recipientsFor(app.assigned_rep || provider?.assigned_rep);
+      recipients.forEach((email) => {
+        desired.push({
+          kind: `followup:${app.id}`,
+          assignee_email: email,
+          title: `Follow-up overdue — ${app.payer_name}`,
+          message: `${provider?.full_name || "Provider"} · next follow-up was ${app.next_followup_date}`,
+          priority: "high",
+          link: `/follow-ups`,
+          provider_id: app.provider_id,
+          days_missing: daysSince(app.next_followup_date),
+        });
+      });
+    });
+
+  applications
+    .filter((app) => app.status === "pending" && app.blocked_by_application)
+    .forEach((app) => {
+      const blocking = applications.find((item) => item.id === app.blocked_by_application);
+      if (!blocking || blocking.status !== "approved") return;
+      const provider = providers.find((item) => item.id === app.provider_id);
+      recipientsFor(app.assigned_rep || provider?.assigned_rep).forEach((email) => {
+        desired.push({
+          kind: `unblock:${app.id}`,
+          assignee_email: email,
+          title: `${blocking.payer_name} approved — ${app.payer_name} can proceed`,
+          message: `${provider?.full_name || "Provider"} · dependency cleared, update the pending application`,
+          priority: "high",
+          link: `/credentialing`,
+          provider_id: app.provider_id,
+          days_missing: 0,
+        });
+      });
+    });
+
+  checklist
+    .filter((item) => item.expires_on && item.state === "available")
+    .forEach((item) => {
+      const provider = providers.find((entry) => entry.id === item.provider_id);
+      const daysLeft = Math.ceil((new Date(item.expires_on).getTime() - Date.now()) / DAY);
+      if (daysLeft > 90 || daysLeft < -30) return;
+      recipientsFor(provider?.assigned_rep).forEach((email) => {
+        desired.push({
+          kind: `expiry:${item.id}`,
+          assignee_email: email,
+          title: `${item.label} expires in ${daysLeft} days`,
+          message: `${provider?.full_name || "Provider"} · expires ${item.expires_on}`,
+          priority: daysLeft <= 30 ? "high" : "normal",
+          link: `/providers/${item.provider_id}/documents`,
+          provider_id: item.provider_id,
+          days_missing: 0,
+        });
+      });
+    });
+
+  let created = 0;
+  let updated = 0;
+  for (const entry of desired) {
+    const existing = notifications.find(
+      (note) => note.kind === entry.kind && note.assignee_email === entry.assignee_email && !note.cleared,
+    );
+    if (existing) {
+      if (existing.message !== entry.message || existing.priority !== entry.priority) {
+        await client.entities.Notification.update(existing.id, {
+          message: entry.message,
+          priority: entry.priority,
+          days_missing: entry.days_missing,
+        });
+        updated += 1;
+      }
+    } else {
+      await client.entities.Notification.create({ ...entry, cleared: false });
+      created += 1;
+    }
+  }
+
+  const desiredKeys = new Set(desired.map((entry) => `${entry.kind}|${entry.assignee_email}`));
+  let cleared = 0;
+  for (const note of notifications) {
+    if (note.cleared) continue;
+    if (desiredKeys.has(`${note.kind}|${note.assignee_email}`)) continue;
+    await client.entities.Notification.update(note.id, { cleared: true });
+    cleared += 1;
+  }
+
+  for (const request of requests) {
+    if (!["request_sent", "pending"].includes(request.status)) continue;
+    if (!request.next_follow_up_date || request.next_follow_up_date >= today()) continue;
+    await client.entities.MissingRequest.update(request.id, { status: "no_response" });
+    markedNoResponse += 1;
+  }
+
+  return { created, updated, cleared, markedNoResponse, evaluated: desired.length };
+}
+
+/* ------------------------------------------------------------------- LinxMD */
+
+export async function syncProvider({ client, providerId }) {
+  const settingsList = await list(client, "AppSettings");
+  const settings = settingsList[0] || {};
+  const apiKey = secrets.get("LINXMD_API_KEY");
+
+  if (!settings.linxmd_base_url || !apiKey) {
+    return {
+      ok: false,
+      configured: false,
+      message:
+        "LinxMD is not connected yet. Save the base URL, API key and webhook secret in Settings > Integrations, or use the manual and CSV fallback.",
+      required: [
+        "Base URL (https://mylinxmd.com)",
+        "API key or OAuth client credentials",
+        "Webhook signing secret",
+        "Endpoint contract: provider profile, intake checklist, selected insurances",
+      ],
+    };
+  }
+
+  return {
+    ok: false,
+    configured: true,
+    message:
+      "Credentials are saved, but LinxMD has not published the endpoint contract yet, so no request was sent. The required endpoints are listed in Settings > Integrations.",
+    required: [
+      "GET provider profile by LinxMD provider ID",
+      "GET intake checklist and uploaded documents",
+      "GET selected insurances (payer, state, line of business)",
+      "Webhook: intake submitted",
+    ],
+    providerId,
+  };
+}
+
+/* -------------------------------------------------------------------- import */
+
+const TRACKER_SCHEMA = {
+  type: "object",
+  properties: {
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          practice_name: { type: "string" },
+          provider_name: { type: "string" },
+          state: { type: "string" },
+          medicare_status: { type: "string" },
+          medicaid_status: { type: "string" },
+          notes: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+const SUBMISSION_SCHEMA = {
+  type: "object",
+  properties: {
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          date: { type: "string" },
+          practice_name: { type: "string" },
+          provider_name: { type: "string" },
+          rep: { type: "string" },
+          payer_name: { type: "string" },
+          reference_number: { type: "string" },
+          note: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+const firstArray = (output) => {
+  if (Array.isArray(output)) return output;
+  if (!output || typeof output !== "object") return [];
+  const found = Object.values(output).find((value) => Array.isArray(value));
+  return found || [];
+};
+
+export async function importSheet({ client, fileUrl, kind }) {
+  const extracted = await client.integrations.Core.ExtractDataFromUploadedFile({
+    file_url: fileUrl,
+    json_schema: kind === "submissions" ? SUBMISSION_SCHEMA : TRACKER_SCHEMA,
+  });
+
+  if (extracted?.status !== "success") {
+    return { ok: false, error: extracted?.details || "The file could not be read.", changes: [] };
+  }
+
+  const rows = firstArray(extracted.output).filter((row) => row && (row.provider_name || row.practice_name));
+  if (!rows.length) return { ok: false, error: "No provider rows were found in that sheet.", changes: [] };
+
+  const [practices, providers, applications] = await Promise.all([
+    list(client, "Practice"),
+    list(client, "Provider"),
+    list(client, "Application"),
+  ]);
+
+  const changes = [];
+  const practiceByName = new Map(practices.map((practice) => [normKey(practice.name), practice]));
+  const providerByName = new Map(providers.map((provider) => [normKey(provider.full_name), provider]));
+  const appKeys = new Set(applications.map((app) => `${app.provider_id}|${normKey(app.payer_name)}|${app.state}`));
+
+  let createdPractices = 0;
+  let createdProviders = 0;
+  let createdApplications = 0;
+  let skipped = 0;
+
+  for (const row of rows) {
+    const practiceName = cleanName(row.practice_name);
+    const providerName = cleanName(row.provider_name);
+    const state = cleanName(row.state).toUpperCase().slice(0, 2);
+
+    if (!providerName) {
+      skipped += 1;
+      changes.push({ type: "skipped", detail: `Row without a provider name: ${practiceName}` });
+      continue;
+    }
+
+    let practice = practiceName ? practiceByName.get(normKey(practiceName)) : null;
+    if (!practice && practiceName) {
+      practice = await client.entities.Practice.create({
+        name: practiceName,
+        state: state || "",
+        notes: cleanName(row.notes).slice(0, 400),
+      });
+      practiceByName.set(normKey(practiceName), practice);
+      createdPractices += 1;
+      changes.push({ type: "practice_created", detail: practiceName });
+    } else if (practice && practiceName && practice.name !== practiceName) {
+      changes.push({ type: "practice_merged", detail: `"${practiceName}" matched existing "${practice.name}"` });
+    }
+
+    let provider = providerByName.get(normKey(providerName));
+    if (!provider) {
+      provider = await client.entities.Provider.create({
+        full_name: providerName,
+        practice_id: practice?.id || "",
+        states: state ? [state] : [],
+        intake_status: "manual",
+        active: true,
+        assigned_rep: kind === "submissions" ? cleanName(row.rep) : "",
+      });
+      providerByName.set(normKey(providerName), provider);
+      createdProviders += 1;
+      changes.push({ type: "provider_created", detail: providerName });
+    } else {
+      const patch = {};
+      if (!provider.practice_id && practice?.id) patch.practice_id = practice.id;
+      if (state && !(provider.states || []).includes(state)) patch.states = [...(provider.states || []), state];
+      if (Object.keys(patch).length) await client.entities.Provider.update(provider.id, patch);
+      changes.push({ type: "provider_matched", detail: providerName });
+    }
+
+    if (kind === "submissions") {
+      const payerName = cleanPayerName(row.payer_name);
+      if (!payerName) {
+        skipped += 1;
+        continue;
+      }
+      const key = `${provider.id}|${normKey(payerName)}|${state}`;
+      if (appKeys.has(key)) {
+        skipped += 1;
+        changes.push({ type: "skipped", detail: `Duplicate application: ${providerName} · ${payerName}` });
+        continue;
+      }
+      const submittedDate = row.date ? new Date(row.date).toISOString().slice(0, 10) : today();
+      await client.entities.Application.create({
+        provider_id: provider.id,
+        payer_name: payerName,
+        state,
+        line_of_business: "Commercial",
+        status: "submitted",
+        submitted_date: submittedDate,
+        reference_number: cleanName(row.reference_number),
+        assigned_rep: cleanName(row.rep),
+        last_followup_date: submittedDate,
+      });
+      appKeys.add(key);
+      createdApplications += 1;
+      changes.push({ type: "application_created", detail: `${providerName} · ${payerName}` });
+    } else {
+      const statuses = [
+        ["Medicare", row.medicare_status],
+        ["Medicaid", row.medicaid_status],
+      ];
+      for (const [line, status] of statuses) {
+        const text = String(status || "").toLowerCase();
+        if (!text || text.includes("not required") || text === " ") continue;
+        const payerName = line === "Medicare" ? "Medicare PECOS" : `${state || "State"} Medicaid`;
+        const key = `${provider.id}|${normKey(payerName)}|${state}`;
+        if (appKeys.has(key)) continue;
+        const mapped = text.includes("approved")
+          ? "approved"
+          : text.includes("process")
+            ? "in_process"
+            : text.includes("panel closed")
+              ? "panel_closed"
+              : "submitted";
+        await client.entities.Application.create({
+          provider_id: provider.id,
+          payer_name: payerName,
+          state,
+          line_of_business: line,
+          status: mapped,
+          submitted_date: today(),
+          assigned_rep: provider.assigned_rep || "",
+          last_worked_date: today(),
+          expected_duration_days: 45,
+        });
+        appKeys.add(key);
+        createdApplications += 1;
+        changes.push({ type: "application_created", detail: `${providerName} · ${payerName} (${mapped})` });
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    changes,
+    counts: { createdPractices, createdProviders, createdApplications, skipped, rows: rows.length },
+  };
+}
+
+/* --------------------------------------------------------------------- vault */
+
+async function vaultKey() {
+  const raw = secrets.get("PORTAL_VAULT_KEY");
+  if (!raw) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+const toBase64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
+const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+
+export async function savePortalSecret({ client, user, payload }) {
+  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
+    return { ok: false, error: "Only managers can store portal logins." };
+  }
+  const key = await vaultKey();
+  if (!key) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(payload.secret));
+
+  const record = {
+    practice_id: payload.practiceId || "",
+    provider_id: payload.providerId || "",
+    portal: payload.portal,
+    label: payload.label || "",
+    username: payload.username,
+    secret_cipher: toBase64(cipher),
+    secret_iv: toBase64(iv),
+    notes: payload.notes || "",
+    updated_by: user.email,
+  };
+
+  if (payload.id) {
+    await client.entities.PortalCredential.update(payload.id, record);
+  } else {
+    await client.entities.PortalCredential.create(record);
+  }
+  await client.entities.AuditLog.create({
+    actor: user.full_name || user.email,
+    actor_email: user.email,
+    action: "create",
+    entity: "PortalCredential",
+    summary: `Stored portal login for ${payload.portal} (${payload.username})`,
+  });
+  return { ok: true };
+}
+
+export async function listPortalSecrets({ client, user }) {
+  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
+    return { ok: false, error: "Only managers can see portal logins.", items: [] };
+  }
+  const items = await list(client, "PortalCredential");
+  return {
+    ok: true,
+    items: items.map((item) => ({
+      id: item.id,
+      portal: item.portal,
+      label: item.label,
+      username: item.username,
+      notes: item.notes,
+      practice_id: item.practice_id,
+      provider_id: item.provider_id,
+      updated_by: item.updated_by,
+      updated_date: item.updated_date,
+    })),
+  };
+}
+
+export async function revealPortalSecret({ client, user, id }) {
+  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
+    return { ok: false, error: "Only managers can reveal portal logins." };
+  }
+  const key = await vaultKey();
+  if (!key) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
+  const record = await client.entities.PortalCredential.get(id);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64(record.secret_iv) },
+    key,
+    fromBase64(record.secret_cipher),
+  );
+  await client.entities.AuditLog.create({
+    actor: user.full_name || user.email,
+    actor_email: user.email,
+    action: "reveal",
+    entity: "PortalCredential",
+    entity_id: id,
+    summary: `Revealed portal login for ${record.portal}`,
+  });
+  return { ok: true, secret: new TextDecoder().decode(plain) };
+}

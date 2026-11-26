@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,87 +15,212 @@ import SectionCard from "@/components/shared/SectionCard";
 import KpiCard from "@/components/shared/KpiCard";
 import StatusBadge from "@/components/shared/StatusBadge";
 import PriorityFlag from "@/components/shared/PriorityFlag";
+import Filters from "@/components/shared/Filters";
+import PageSkeleton from "@/components/shared/PageSkeleton";
+import EmptyState from "@/components/shared/EmptyState";
 import DonutChart from "@/components/charts/DonutChart";
 import BarChartCard from "@/components/charts/BarChartCard";
 import TrendChart from "@/components/charts/TrendChart";
 import { Button } from "@/components/ui/button";
+import { useTracker } from "@/lib/TrackerContext";
+import { useAppRole } from "@/lib/roles";
+import { REP_LIST, STATES } from "@/lib/constants";
+import { refreshAutomations } from "@/lib/server-fns";
+import {
+  ACTIVE_STATUSES,
+  applicationStaleness,
+  daysSince,
+  formatDate,
+  matchesFilters,
+  missingByCategory,
+  monthlySeries,
+  payerTurnaround,
+  providerReadiness,
+  requestFunnel,
+  staleTone,
+  statusCounts,
+  todayISO,
+} from "@/lib/tracker";
 
 export const Route = createFileRoute("/_authed/")({
   head: () => ({ meta: [{ title: "Dashboard · Credentialing Tracker" }] }),
   component: DashboardPage,
 });
 
-// Local preview data — replaced by live records once the data layer is wired.
-const PREVIEW = {
-  readiness: [
-    { name: "Good to go", value: 12, color: "#059669" },
-    { name: "Blocked", value: 6, color: "#DC2626" },
-  ],
-  statuses: [
-    { name: "Not started", value: 6, color: "#94A3B8" },
-    { name: "Submitted", value: 8, color: "#2563EB" },
-    { name: "In process", value: 11, color: "#D97706" },
-    { name: "Pending", value: 5, color: "#EA580C" },
-    { name: "Approved", value: 9, color: "#059669" },
-    { name: "Panel closed", value: 3, color: "#9CA3AF" },
-  ],
-  trend: [
-    { label: "Aug", submissions: 18, approvals: 9 },
-    { label: "Sep", submissions: 24, approvals: 12 },
-    { label: "Oct", submissions: 31, approvals: 15 },
-    { label: "Nov", submissions: 27, approvals: 18 },
-  ],
-  funnel: [
-    { name: "Sent", value: 24, color: "#2563EB" },
-    { name: "Pending", value: 11, color: "#EA580C" },
-    { name: "No response", value: 5, color: "#DC2626" },
-    { name: "Received", value: 18, color: "#059669" },
-  ],
-  turnaround: [
-    { name: "Aetna", value: 42 },
-    { name: "Cigna", value: 55 },
-    { name: "Optum / UHC", value: 38 },
-    { name: "Molina", value: 61 },
-    { name: "Tufts", value: 47 },
-  ],
-  reps: [
-    { name: "Umair", value: 18 },
-    { name: "Laraib", value: 22 },
-    { name: "Naba Majeed", value: 14 },
-  ],
-  attention: [
-    {
-      provider: "Martha Kemuma",
-      practice: "Premier Woundcare LLC",
-      missing: "Malpractice insurance (COI), Voided check",
-      days: 5,
-    },
-    {
-      provider: "Haydee Docasar MD",
-      practice: "Wellness Diversity LLC",
-      missing: "CAQH portal access",
-      days: 3,
-    },
-    {
-      provider: "Elizabeth Norman MSW",
-      practice: "Psychiatric Consultants Wellness of Atlanta",
-      missing: "Board certification, W-9",
-      days: 8,
-    },
-  ],
+const STATUS_COLORS = {
+  not_started: "#94A3B8",
+  submitted: "#2563EB",
+  in_process: "#D97706",
+  pending: "#EA580C",
+  panel_closed: "#9CA3AF",
+  approved: "#059669",
+  denied: "#B91C1C",
+  withdrawn: "#CBD5E1",
+};
+
+const STATUS_LABELS = {
+  not_started: "Not started",
+  submitted: "Submitted",
+  in_process: "In process",
+  pending: "Pending",
+  panel_closed: "Panel closed",
+  approved: "Approved",
+  denied: "Denied",
+  withdrawn: "Withdrawn",
 };
 
 function DashboardPage() {
+  const data = useTracker();
+  const role = useAppRole();
+  const [filters, setFilters] = useState({});
+  const ranRef = useRef(false);
+  const runAutomations = useServerFn(refreshAutomations);
+
+  useEffect(() => {
+    if (ranRef.current) return;
+    ranRef.current = true;
+    const key = "ct:automation";
+    if (typeof window === "undefined" || sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    runAutomations({})
+      .then(() => data.refresh())
+      .catch(() => {});
+  }, [runAutomations, data]);
+
+  const { providers, practices, applications, requests, notifications, checklistItems, payers } = data;
+
+  const scopedProviders = useMemo(() => {
+    const base = role === "client" ? providers.filter((p) => p.practice_id === data.user?.practice_id) : providers;
+    return base.filter((provider) => {
+      if (filters.practice && provider.practice_id !== filters.practice) return false;
+      if (filters.rep && provider.assigned_rep !== filters.rep) return false;
+      if (filters.state && !(provider.states || []).includes(filters.state)) return false;
+      return true;
+    });
+  }, [providers, role, filters, data.user]);
+
+  const scopedIds = useMemo(() => new Set(scopedProviders.map((provider) => provider.id)), [scopedProviders]);
+  const scopedApps = useMemo(
+    () => applications.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
+    [applications, scopedIds, filters.payer, providers],
+  );
+  const scopedRequests = useMemo(
+    () => requests.filter((request) => scopedIds.has(request.provider_id)),
+    [requests, scopedIds],
+  );
+  const scopedChecklist = useMemo(
+    () => checklistItems.filter((item) => scopedIds.has(item.provider_id)),
+    [checklistItems, scopedIds],
+  );
+
+  const readiness = useMemo(
+    () => scopedProviders.map((provider) => ({ provider, readiness: providerReadiness(provider.id, data) })),
+    [scopedProviders, data],
+  );
+
+  const goodToGo = readiness.filter((row) => row.readiness.status === "good_to_go").length;
+  const blocked = readiness.filter((row) => row.readiness.status === "blocked").length;
+  const counts = statusCounts(scopedApps);
+  const openApps = scopedApps.filter((app) => ["not_started", "submitted", "in_process", "pending"].includes(app.status));
+  const awaiting = scopedApps.filter((app) => ["submitted", "in_process"].includes(app.status)).length;
+  const overdueFollowups = scopedApps.filter(
+    (app) => ACTIVE_STATUSES.includes(app.status) && app.next_followup_date && app.next_followup_date < todayISO(),
+  );
+  const funnel = requestFunnel(scopedRequests);
+
+  const attention = useMemo(() => {
+    const notes = notifications
+      .filter((note) => !note.cleared)
+      .sort((a, b) => (b.priority === "high" ? 1 : 0) - (a.priority === "high" ? 1 : 0))
+      .slice(0, 4)
+      .map((note) => ({
+        id: note.id,
+        title: note.title,
+        subtitle: note.message,
+        link: note.link,
+        priority: note.priority,
+        days: note.days_missing,
+      }));
+    if (notes.length) return notes;
+    return readiness
+      .filter((row) => row.readiness.status === "blocked")
+      .slice(0, 4)
+      .map((row) => ({
+        id: row.provider.id,
+        title: `${row.provider.full_name} is missing ${row.readiness.missingCount} item(s)`,
+        subtitle: row.readiness.missingNames.slice(0, 3).join(", "),
+        link: `/providers/${row.provider.id}/readiness`,
+        priority: "high",
+        days: row.readiness.daysMissing,
+      }));
+  }, [notifications, readiness]);
+
+  const staleApps = scopedApps
+    .map((app) => ({ app, days: applicationStaleness(app) }))
+    .filter((row) => staleTone(row.days) === "red")
+    .sort((a, b) => b.days - a.days)
+    .slice(0, 4);
+
+  const waiting = scopedApps.filter(
+    (app) => app.status === "pending" && app.needs_medicare_first && app.needs_medicare_first !== "no",
+  );
+
+  const pendingReasons = useMemo(() => {
+    const countsByReason = {};
+    scopedApps
+      .filter((app) => app.status === "pending" && app.pending_reason)
+      .forEach((app) => {
+        countsByReason[app.pending_reason] = (countsByReason[app.pending_reason] || 0) + 1;
+      });
+    return Object.entries(countsByReason)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+  }, [scopedApps]);
+
+  const byState = useMemo(() => {
+    const map = {};
+    scopedApps.forEach((app) => {
+      if (!app.state) return;
+      map[app.state] = (map[app.state] || 0) + 1;
+    });
+    return Object.entries(map)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [scopedApps]);
+
+  const reps = useMemo(() => {
+    const map = {};
+    scopedApps.forEach((app) => {
+      if (!app.assigned_rep || !app.submitted_date) return;
+      if (daysSince(app.submitted_date) > 31) return;
+      map[app.assigned_rep] = (map[app.assigned_rep] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [scopedApps]);
+
+  if (data.loading) {
+    return (
+      <>
+        <PageHeader title="Dashboard" description="Readiness, requests and payer applications across every practice." />
+        <PageSkeleton rows={6} />
+      </>
+    );
+  }
+
+  const filterOptions = {
+    practices,
+    providers,
+    payers,
+    reps: REP_LIST,
+    states: STATES,
+  };
+
   return (
     <div className="animate-fade-rise">
       <PageHeader
         title="Dashboard"
         description="Readiness, requests and payer applications across every practice."
-        badge={
-          <span className="rounded-full border border-dashed border-border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-            Preview data
-          </span>
-        }
         actions={
           <>
             <Button variant="outline" size="sm" asChild>
@@ -107,27 +234,75 @@ function DashboardPage() {
             </Button>
           </>
         }
-      />
+      >
+        <Filters
+          fields={["practice", "rep", "state", "payer"]}
+          value={filters}
+          onChange={setFilters}
+          options={filterOptions}
+        />
+      </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <KpiCard label="Good to go" value="12" hint="of 18 active providers" tone="success" icon={CheckCircle2} />
-        <KpiCard label="Blocked" value="6" hint="missing documents or portals" tone="danger" icon={AlertTriangle} />
-        <KpiCard label="Open applications" value="34" hint="across 9 payers" tone="info" icon={FileCheck2} />
-        <KpiCard label="Awaiting approval" value="9" hint="submitted or in process" tone="warning" icon={Clock} />
-        <KpiCard label="Overdue follow-ups" value="4" hint="past next follow-up date" tone="danger" icon={ClipboardCheck} />
+        <KpiCard
+          label="Good to go"
+          value={goodToGo}
+          hint={`of ${scopedProviders.length} active providers`}
+          tone="success"
+          icon={CheckCircle2}
+        />
+        <KpiCard
+          label="Blocked"
+          value={blocked}
+          hint="missing documents or portals"
+          tone="danger"
+          icon={AlertTriangle}
+        />
+        <KpiCard label="Open applications" value={openApps.length} hint={`${scopedApps.length} in total`} tone="info" icon={FileCheck2} />
+        <KpiCard label="Awaiting approval" value={awaiting} hint="submitted or in process" tone="warning" icon={Clock} />
+        <KpiCard
+          label="Overdue follow-ups"
+          value={overdueFollowups.length}
+          hint="past the next follow-up date"
+          tone="danger"
+          icon={ClipboardCheck}
+        />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <SectionCard
-          className="lg:col-span-4"
-          title="Provider readiness"
-          description="Live from checklist and portal requirements"
-        >
-          <DonutChart data={PREVIEW.readiness} centerValue="12" centerLabel="Good to go" />
+        <SectionCard className="lg:col-span-4" title="Provider readiness" description="Calculated from live checklists">
+          <DonutChart
+            data={[
+              { name: "Good to go", value: goodToGo, color: "#059669" },
+              { name: "Blocked", value: blocked, color: "#DC2626" },
+              {
+                name: "Intake pending",
+                value: Math.max(0, scopedProviders.length - goodToGo - blocked),
+                color: "#CBD5E1",
+              },
+            ]}
+            centerValue={goodToGo}
+            centerLabel="Good to go"
+          />
         </SectionCard>
 
-        <SectionCard className="lg:col-span-5" title="Applications by status" description="All payers and states">
-          <BarChartCard data={PREVIEW.statuses} colorByPoint layout="vertical" height={210} />
+        <SectionCard className="lg:col-span-5" title="Applications by status" description="All payers and states in view">
+          {scopedApps.length ? (
+            <BarChartCard
+              data={Object.entries(counts)
+                .filter(([status]) => status !== "withdrawn")
+                .map(([status, value]) => ({
+                  name: STATUS_LABELS[status] || status,
+                  value,
+                  color: STATUS_COLORS[status],
+                }))}
+              colorByPoint
+              layout="vertical"
+              height={210}
+            />
+          ) : (
+            <EmptyState title="No applications yet" description="Start from a provider's credentialing tab." />
+          )}
         </SectionCard>
 
         <SectionCard
@@ -140,27 +315,30 @@ function DashboardPage() {
           }
           noPadding
         >
-          <ul className="divide-y divide-border">
-            {PREVIEW.attention.map((item) => (
-              <li key={item.provider} className="px-4 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-[13px] font-medium text-foreground">{item.provider}</p>
-                  <PriorityFlag priority="high" label={`${item.days}d`} />
-                </div>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{item.practice}</p>
-                <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
-                  Missing: {item.missing}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {attention.length ? (
+            <ul className="divide-y divide-border">
+              {attention.map((item) => (
+                <li key={item.id} className="px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link to={item.link || "/notifications"} className="min-w-0 truncate text-[13px] font-medium text-foreground hover:text-primary">
+                      {item.title}
+                    </Link>
+                    {item.priority === "high" ? <PriorityFlag priority="high" label={item.days ? `${item.days}d` : "High"} /> : null}
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{item.subtitle}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={CheckCircle2} title="Nothing needs attention" description="Every provider is ready and every follow-up is current." />
+          )}
         </SectionCard>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <SectionCard className="lg:col-span-8" title="Submissions & approvals" description="Last four months">
+        <SectionCard className="lg:col-span-8" title="Submissions & approvals" description="Last six months">
           <TrendChart
-            data={PREVIEW.trend}
+            data={monthlySeries(scopedApps)}
             series={[
               { key: "submissions", label: "Submissions", color: "#DC2626" },
               { key: "approvals", label: "Approvals", color: "#059669" },
@@ -168,80 +346,147 @@ function DashboardPage() {
           />
         </SectionCard>
 
-        <SectionCard className="lg:col-span-4" title="Request funnel" description="Documents & portals">
+        <SectionCard className="lg:col-span-4" title="Request funnel" description="Documents and portals">
           <ul className="space-y-3">
-            {PREVIEW.funnel.map((step) => (
-              <li key={step.name}>
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{step.name}</span>
-                  <span className="font-semibold text-foreground">{step.value}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${(step.value / 24) * 100}%`, background: step.color }}
-                  />
-                </div>
-              </li>
-            ))}
+            {[
+              { key: "request_sent", label: "Sent", color: "#2563EB" },
+              { key: "pending", label: "Pending", color: "#EA580C" },
+              { key: "no_response", label: "No response", color: "#DC2626" },
+              { key: "received", label: "Received", color: "#059669" },
+            ].map((step) => {
+              const total = Math.max(1, ...Object.values(funnel));
+              return (
+                <li key={step.key}>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{step.label}</span>
+                    <span className="font-semibold text-foreground">{funnel[step.key]}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${(funnel[step.key] / total) * 100}%`, background: step.color }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           <div className="mt-4 rounded-lg bg-secondary p-3">
-            <p className="text-[11px] text-muted-foreground">Average time to close a request</p>
-            <p className="mt-0.5 text-lg font-semibold text-foreground">3.4 days</p>
+            <p className="text-[11px] text-muted-foreground">Missing items by type</p>
+            <div className="mt-1.5 space-y-1">
+              {missingByCategory(scopedChecklist)
+                .slice(0, 3)
+                .map((row) => (
+                  <div key={row.name} className="flex items-center justify-between text-[11px]">
+                    <span className="text-muted-foreground">{row.name}</span>
+                    <span className="font-medium text-foreground">{row.value}</span>
+                  </div>
+                ))}
+              {missingByCategory(scopedChecklist).length === 0 ? (
+                <p className="text-[11px] text-emerald-600">No missing documents</p>
+              ) : null}
+            </div>
           </div>
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <SectionCard title="Average days to approval by payer" description="Feeds expected decision dates">
-          <BarChartCard data={PREVIEW.turnaround} layout="vertical" height={200} />
+          {payerTurnaround(scopedApps).length ? (
+            <BarChartCard data={payerTurnaround(scopedApps)} layout="vertical" height={200} />
+          ) : (
+            <EmptyState title="No approvals yet" description="Turnaround appears once applications are approved." />
+          )}
         </SectionCard>
-        <SectionCard title="Rep productivity" description="Submissions this month">
-          <BarChartCard data={PREVIEW.reps} layout="vertical" height={200} color="#111827" />
+        <SectionCard title="Rep productivity" description="Submissions in the last 30 days">
+          {reps.length ? (
+            <BarChartCard data={reps} layout="vertical" height={200} color="#111827" />
+          ) : (
+            <EmptyState title="No submissions in 30 days" />
+          )}
+        </SectionCard>
+        <SectionCard title="Applications by state" description="Where the work sits">
+          {byState.length ? (
+            <BarChartCard data={byState} layout="vertical" height={200} color="#7C3AED" />
+          ) : (
+            <EmptyState title="No applications yet" />
+          )}
         </SectionCard>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <SectionCard title="Applications waiting on Medicare / Medicaid" description="Dependency-linked records">
-          <ul className="divide-y divide-border text-sm">
-            {[
-              { provider: "Martha Kemuma", payer: "AmeriHealth Caritas", waiting: "Medicaid (NJ)" },
-              { provider: "Haydee Docasar MD", payer: "Wellcare", waiting: "Medicare" },
-            ].map((row) => (
-              <li key={`${row.provider}-${row.payer}`} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-foreground">{row.provider}</p>
-                  <p className="text-[11px] text-muted-foreground">{row.payer}</p>
-                </div>
-                <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-                  Waiting on {row.waiting}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {waiting.length ? (
+            <ul className="divide-y divide-border text-sm">
+              {waiting.map((app) => {
+                const provider = providers.find((item) => item.id === app.provider_id);
+                return (
+                  <li key={app.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-medium text-foreground">{provider?.full_name}</p>
+                      <p className="text-[11px] text-muted-foreground">{app.payer_name}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium capitalize text-amber-700">
+                      Waiting on {app.needs_medicare_first}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState title="No dependencies" description="No application is waiting on a Medicare or Medicaid approval." />
+          )}
         </SectionCard>
 
         <SectionCard title="Top pending reasons" description="Why applications are parked">
-          <ul className="space-y-3">
-            {[
-              { reason: "Missing malpractice COI", value: 6 },
-              { reason: "Awaiting Medicaid approval", value: 4 },
-              { reason: "Payer requested corrected W-9", value: 3 },
-              { reason: "CAQH attestation expired", value: 2 },
-            ].map((row) => (
-              <li key={row.reason}>
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{row.reason}</span>
-                  <span className="font-semibold text-foreground">{row.value}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(row.value / 6) * 100}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          {pendingReasons.length ? (
+            <ul className="space-y-3">
+              {pendingReasons.map((row) => (
+                <li key={row.name}>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">{row.name}</span>
+                    <span className="font-semibold text-foreground">{row.value}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${(row.value / Math.max(...pendingReasons.map((r) => r.value))) * 100}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="Nothing pending" />
+          )}
         </SectionCard>
       </div>
+
+      {staleApps.length ? (
+        <SectionCard className="mt-4" title="Stale applications" description="No work logged for 10+ days" noPadding>
+          <ul className="divide-y divide-border">
+            {staleApps.map(({ app, days }) => {
+              const provider = providers.find((item) => item.id === app.provider_id);
+              return (
+                <li key={app.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-medium text-foreground">
+                      {provider?.full_name} · {app.payer_name}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {app.assigned_rep || "Unassigned"} · last worked {formatDate(app.last_worked_date || app.submitted_date)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <PriorityFlag priority="high" label={`${days} days stale`} />
+                    <StatusBadge status={app.status} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </SectionCard>
+      ) : null}
 
       <div className="mt-4 card-surface flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
@@ -255,8 +500,8 @@ function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <StatusBadge status="good_to_go" label="18 providers tracked" />
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status="good_to_go" label={`${scopedProviders.length} providers tracked`} />
           <Button variant="outline" size="sm" asChild>
             <Link to="/providers">View providers</Link>
           </Button>

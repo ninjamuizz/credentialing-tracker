@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Bell, LogOut, Menu, Search, ShieldCheck } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import GlobalSearch from "@/components/layout/GlobalSearch";
+import { useTracker } from "@/lib/TrackerContext";
 
 function BrandMark() {
   return (
@@ -83,7 +84,52 @@ export default function AppShell({ children }) {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const notificationCount = 0;
+  const { notifications, providers, practices, payers, applications } = useTracker();
+  const notificationCount = notifications.filter((note) => !note.cleared).length;
+
+  const searchRecords = useMemo(() => {
+    const practiceName = (id) => practices.find((item) => item.id === id)?.name || "";
+    return [
+      ...providers.map((provider) => ({
+        type: "provider",
+        id: provider.id,
+        title: `${provider.full_name}${provider.credentials ? `, ${provider.credentials}` : ""}`,
+        subtitle: [practiceName(provider.practice_id), provider.states?.[0], provider.npi ? `NPI ${provider.npi}` : ""]
+          .filter(Boolean)
+          .join(" · "),
+        to: "/providers/$providerId",
+        params: { providerId: provider.id },
+        keywords: [provider.npi, provider.caqh_id, provider.email, provider.assigned_rep],
+      })),
+      ...practices.map((practice) => ({
+        type: "practice",
+        id: practice.id,
+        title: practice.name,
+        subtitle: [practice.state, practice.email].filter(Boolean).join(" · "),
+        to: "/practices/$practiceId",
+        params: { practiceId: practice.id },
+        keywords: [practice.legal_name, practice.contact_name],
+      })),
+      ...payers.map((payer) => ({
+        type: "payer",
+        id: payer.id,
+        title: payer.name,
+        subtitle: [payer.type, payer.portal_name].filter(Boolean).join(" · "),
+        to: "/credentialing",
+        keywords: [payer.portal_name],
+      })),
+      ...applications
+        .filter((app) => app.reference_number)
+        .map((app) => ({
+          type: "application",
+          id: app.id,
+          title: `${app.payer_name} · ${app.reference_number}`,
+          subtitle: providers.find((provider) => provider.id === app.provider_id)?.full_name || "",
+          to: "/credentialing",
+          keywords: [app.reference_number],
+        })),
+    ];
+  }, [providers, practices, payers, applications]);
 
   const initials = (user?.full_name || user?.email || "?")
     .split(" ")
@@ -188,7 +234,7 @@ export default function AppShell({ children }) {
         <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>
 
-      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} records={[]} />
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} records={searchRecords} />
     </div>
   );
 }

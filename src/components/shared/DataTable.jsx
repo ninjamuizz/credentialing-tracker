@@ -11,7 +11,7 @@ export default function DataTable({
   compact = false,
 }) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-card", className)}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-card", className)}>
       <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full min-w-full text-sm">
           <thead>
