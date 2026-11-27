@@ -1,5 +1,6 @@
 import { Lock, LogIn, Mail } from "lucide-react";
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
@@ -75,6 +76,11 @@ export function LoginPage() {
           Create one
         </AuthLink>
       </p>
+      <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted-foreground">
+        <Link to="/about" className="transition-colors hover:text-foreground">About</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/contact" className="transition-colors hover:text-foreground">Contact</Link>
+      </div>
     </AuthLayout>
   );
 }
