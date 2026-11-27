@@ -557,9 +557,25 @@ const PROVIDER_INTAKE_SCHEMA = {
           phone: { type: "string" },
           state: { type: "string" },
           rep: { type: "string" },
-          payers: { type: "string" },
+          payers: {
+            type: "string",
+            description:
+              "Comma-separated names of every payer with a ticked box in section 4 (Payers List), plus any written-in 'Other payer' names. Only ticked ones.",
+          },
+          board_certified: { type: "string", description: "Yes, No or Not Applicable, only if ticked" },
+          caqh_username: { type: "string" },
+          pecos_username: { type: "string", description: "PECOS/NPPES username. Never any password or SSN." },
+          state_license_no: { type: "string" },
+          group_npi: { type: "string" },
+          tax_id: { type: "string", description: "Group EIN / Tax ID" },
+          mailing_address: { type: "string", description: "Mailing/Billing address, or primary service location" },
+          office_phone: { type: "string", description: "Appointment phone" },
+          office_email: { type: "string" },
+          contact_name: { type: "string", description: "Contact person name" },
         },
       },
+      description:
+        "One row for the provider on the LinxMD Credentialing & Recredentialing Checklist: Provider Name, Individual NPI, Specialty, Cell #, and Section 2 group/practice details. Read the filled form-field values. Ignore passwords and SSN.",
     },
   },
 };
@@ -603,9 +619,16 @@ export async function ingestProviders({ client, rows, source = "import" }) {
         practice = await client.entities.Practice.create({
           name: practiceName,
           state,
-          contact_name: providerName,
-          email: cleanName(row.email),
-          phone: cleanName(row.phone),
+          contact_name: cleanName(row.contact_name) || providerName,
+          email: cleanName(row.office_email) || cleanName(row.email),
+          phone: cleanName(row.office_phone) || cleanName(row.phone),
+          notes: [
+            row.group_npi && `Group NPI: ${cleanName(row.group_npi)}`,
+            row.tax_id && `Tax ID: ${cleanName(row.tax_id)}`,
+            row.mailing_address && `Address: ${cleanName(row.mailing_address)}`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
         });
         practiceByName.set(normKey(practiceName), practice);
         createdPractices += 1;
@@ -628,6 +651,15 @@ export async function ingestProviders({ client, rows, source = "import" }) {
         assigned_rep: cleanName(row.rep),
         intake_status: "manual",
         active: true,
+        description: [
+          row.state_license_no && `State licence no: ${cleanName(row.state_license_no)}`,
+          row.board_certified && `Board certified: ${cleanName(row.board_certified)}`,
+          row.caqh_username && `CAQH username: ${cleanName(row.caqh_username)}`,
+          row.pecos_username && `PECOS/NPPES username: ${cleanName(row.pecos_username)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .slice(0, 1000),
       });
       providerByName.set(normKey(providerName), provider);
       createdProviders += 1;

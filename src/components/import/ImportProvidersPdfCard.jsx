@@ -56,8 +56,8 @@ export default function ImportProvidersPdfCard() {
           />
         </label>
         <p className="text-[11px] text-muted-foreground">
-          The PDF is read to pull out provider name, practice, specialty, NPI, CAQH, contact details, state and
-          insurances, then discarded from view.
+          Built for the LinxMD Credentialing &amp; Recredentialing Checklist: provider details, group/practice
+          details and every ticked payer. Passwords and SSN are never read or stored.
         </p>
         <Button size="sm" onClick={run} disabled={busy || !file}>
           <Upload className="mr-1.5 h-3.5 w-3.5" />
