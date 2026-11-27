@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileUp, Upload } from "lucide-react";
+import { Download, FileUp, Upload } from "lucide-react";
 import SectionCard from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { useTracker } from "@/lib/TrackerContext";
 import { importProvidersCsvFn } from "@/lib/server-fns";
+import { downloadCsv } from "@/lib/utils";
+
+const TEMPLATE_ROWS = [
+  ["provider_name", "practice_name", "credentials", "specialty", "npi", "caqh_id", "email", "phone", "state", "rep", "payers"],
+  ["Dr. Jane Smith", "Main Street Clinic", "MD", "Family Medicine", "1234567890", "12345678", "jane@clinic.com", "555-0100", "TX", "A. Rep", "Aetna, BCBS, Cigna"],
+];
 
 const HEADER_MAP = {
   practice_name: "practice_name", practice: "practice_name",
@@ -138,10 +144,16 @@ export default function ImportProvidersCsvCard() {
         {rows.length > 0 ? (
           <p className="text-[11px] text-foreground">{rows.length} provider row(s) ready to import.</p>
         ) : null}
-        <Button size="sm" onClick={run} disabled={busy || !rows.length}>
-          <Upload className="mr-1.5 h-3.5 w-3.5" />
-          {busy ? "Importing…" : `Import ${rows.length || ""} provider(s)`.trim()}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={run} disabled={busy || !rows.length}>
+            <Upload className="mr-1.5 h-3.5 w-3.5" />
+            {busy ? "Importing…" : `Import ${rows.length || ""} provider(s)`.trim()}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadCsv("providers-template.csv", TEMPLATE_ROWS)}>
+            <Download className="mr-1.5 h-3.5 w-3.5" />
+            Download template
+          </Button>
+        </div>
         {result?.ok ? (
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-[11px] text-emerald-800">
             <p className="font-medium">Import complete</p>
