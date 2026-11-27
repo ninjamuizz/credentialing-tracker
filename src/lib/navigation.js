@@ -9,6 +9,7 @@ import {
   Bell,
   Upload,
   UserPlus,
+  KeyRound,
   ScrollText,
   Settings,
 } from "lucide-react";
@@ -48,6 +49,7 @@ export const NAV_GROUPS = [
       { label: "Notifications", to: "/notifications", icon: Bell, roles: ALL },
       { label: "Import", to: "/import", icon: Upload, roles: LEADS },
       { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: LEADS },
+      { label: "Portal logins", to: "/portal-logins", icon: KeyRound, roles: LEADS },
       { label: "Settings", to: "/settings", icon: Settings, roles: LEADS },
     ],
   },
