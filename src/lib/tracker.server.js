@@ -1,4 +1,5 @@
 import { secrets } from "base44:runtime";
+import { CHECKLIST_TEMPLATE } from "@/lib/constants";
 
 const DAY = 86400000;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -534,4 +535,201 @@ export async function revealPortalSecret({ client, user, id }) {
     summary: `Revealed portal login for ${record.portal}`,
   });
   return { ok: true, secret: new TextDecoder().decode(plain) };
+}
+
+/* ------------------------------------------------------- provider bulk import */
+
+const PROVIDER_INTAKE_SCHEMA = {
+  type: "object",
+  properties: {
+    rows: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          practice_name: { type: "string" },
+          provider_name: { type: "string" },
+          credentials: { type: "string" },
+          specialty: { type: "string" },
+          npi: { type: "string" },
+          caqh_id: { type: "string" },
+          email: { type: "string" },
+          phone: { type: "string" },
+          state: { type: "string" },
+          rep: { type: "string" },
+          payers: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+const splitPayers = (value) =>
+  String(value || "")
+    .split(/[,;|]/)
+    .map((part) => cleanPayerName(part))
+    .filter(Boolean);
+
+export async function ingestProviders({ client, rows, source = "import" }) {
+  const [practices, providers, payers] = await Promise.all([
+    list(client, "Practice"),
+    list(client, "Provider"),
+    list(client, "Payer"),
+  ]);
+
+  const changes = [];
+  const practiceByName = new Map(practices.map((p) => [normKey(p.name), p]));
+  const providerByName = new Map(providers.map((p) => [normKey(p.full_name), p]));
+  let createdPractices = 0;
+  let createdProviders = 0;
+  let createdTargets = 0;
+  let skipped = 0;
+
+  for (const row of rows) {
+    const providerName = cleanName(row.provider_name);
+    const practiceName = cleanName(row.practice_name);
+    const state = cleanName(row.state).toUpperCase().slice(0, 2);
+
+    if (!providerName) {
+      skipped += 1;
+      changes.push({ type: "skipped", detail: "Row without a provider name" });
+      continue;
+    }
+
+    let practice = null;
+    if (practiceName) {
+      practice = practiceByName.get(normKey(practiceName));
+      if (!practice) {
+        practice = await client.entities.Practice.create({
+          name: practiceName,
+          state,
+          contact_name: providerName,
+          email: cleanName(row.email),
+          phone: cleanName(row.phone),
+        });
+        practiceByName.set(normKey(practiceName), practice);
+        createdPractices += 1;
+        changes.push({ type: "practice_created", detail: practiceName });
+      }
+    }
+
+    let provider = providerByName.get(normKey(providerName));
+    if (!provider) {
+      provider = await client.entities.Provider.create({
+        full_name: providerName,
+        practice_id: practice?.id || "",
+        credentials: cleanName(row.credentials),
+        specialty: cleanName(row.specialty),
+        npi: cleanName(row.npi),
+        caqh_id: cleanName(row.caqh_id),
+        email: cleanName(row.email),
+        phone: cleanName(row.phone),
+        states: state ? [state] : [],
+        assigned_rep: cleanName(row.rep),
+        intake_status: "manual",
+        active: true,
+      });
+      providerByName.set(normKey(providerName), provider);
+      createdProviders += 1;
+      changes.push({ type: "provider_created", detail: providerName });
+
+      await client.entities.PortalRequirement.create({
+        provider_id: provider.id,
+        portal_name: "CAQH ProView",
+        required_by_payers: [],
+        state: "required_not_available",
+        notes: "Created automatically for every provider.",
+        flagged_date: today(),
+      });
+
+      const payerNames = splitPayers(row.payers);
+      const payerObjs = payerNames
+        .map((name) => ({ name, type: payers.find((p) => normKey(p.name) === normKey(name))?.type }))
+        .filter((p) => p.name);
+
+      if (payerObjs.length) {
+        await client.entities.ProviderPayerTarget.bulkCreate(
+          payerObjs.map((p) => ({
+            provider_id: provider.id,
+            payer_id: payers.find((pp) => normKey(pp.name) === normKey(p.name))?.id || "",
+            payer_name: p.name,
+            state,
+            line_of_business: p.type === "Medicare" ? "Medicare" : p.type === "Medicaid" ? "Medicaid" : "Commercial",
+            source,
+          })),
+        );
+        createdTargets += payerObjs.length;
+      }
+
+      const templateItems = CHECKLIST_TEMPLATE.filter((item) => {
+        if (item.scope === "all") return true;
+        const types = payerObjs.map((p) => p.type);
+        if (item.scope === "commercial") return types.some((t) => t === "Commercial" || t === "Medicare Advantage");
+        if (item.scope === "medicaid") return types.includes("Medicaid");
+        if (item.scope === "medicare") return types.includes("Medicare");
+        return true;
+      });
+
+      if (templateItems.length) {
+        await client.entities.ChecklistItem.bulkCreate(
+          templateItems.map((item) => ({
+            provider_id: provider.id,
+            label: item.label,
+            category: item.category,
+            required_by_payers: payerNames,
+            state: "missing",
+            source,
+            flagged_date: today(),
+          })),
+        );
+      }
+    } else {
+      const patch = {};
+      if (!provider.practice_id && practice?.id) patch.practice_id = practice.id;
+      if (state && !(provider.states || []).includes(state)) patch.states = [...(provider.states || []), state];
+      if (!provider.npi && row.npi) patch.npi = cleanName(row.npi);
+      if (!provider.specialty && row.specialty) patch.specialty = cleanName(row.specialty);
+      if (Object.keys(patch).length) await client.entities.Provider.update(provider.id, patch);
+      changes.push({ type: "provider_matched", detail: providerName });
+    }
+  }
+
+  return {
+    ok: true,
+    changes,
+    counts: { createdPractices, createdProviders, createdTargets, skipped, rows: rows.length },
+  };
+}
+
+export async function importProvidersFromCsv({ client, user, rows }) {
+  const result = await ingestProviders({ client, rows, source: "import" });
+  await client.entities.AuditLog.create({
+    actor: user?.full_name || user?.email,
+    actor_email: user?.email,
+    action: "import",
+    entity: "Provider",
+    summary: `CSV import: ${result.counts.createdProviders} providers, ${result.counts.createdPractices} practices`,
+  });
+  return result;
+}
+
+export async function importProvidersFromPdf({ client, user, fileUrl }) {
+  const extracted = await client.integrations.Core.ExtractDataFromUploadedFile({
+    file_url: fileUrl,
+    json_schema: PROVIDER_INTAKE_SCHEMA,
+  });
+  if (extracted?.status !== "success") {
+    return { ok: false, error: extracted?.details || "The PDF could not be read.", changes: [] };
+  }
+  const rows = firstArray(extracted.output).filter((r) => r && r.provider_name);
+  if (!rows.length) return { ok: false, error: "No providers were found in that PDF.", changes: [] };
+  const result = await ingestProviders({ client, rows, source: "import" });
+  await client.entities.AuditLog.create({
+    actor: user?.full_name || user?.email,
+    actor_email: user?.email,
+    action: "import",
+    entity: "Provider",
+    summary: `PDF import: ${result.counts.createdProviders} providers, ${result.counts.createdPractices} practices`,
+  });
+  return result;
 }

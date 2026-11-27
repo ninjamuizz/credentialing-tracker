@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Info } from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
 import ImportSheetCard from "@/components/import/ImportSheetCard";
 import ManualProviderCard from "@/components/import/ManualProviderCard";
+import ImportProvidersCsvCard from "@/components/import/ImportProvidersCsvCard";
 import { useTracker } from "@/lib/TrackerContext";
 
 export const Route = createFileRoute("/_authed/import")({
@@ -41,6 +42,14 @@ function ImportPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <ImportSheetCard />
         <ManualProviderCard />
+        <ImportProvidersCsvCard />
+      </div>
+
+      <div className="text-center text-xs text-muted-foreground">
+        Need to bring in many providers at once?{" "}
+        <Link to="/import-providers" className="text-primary hover:underline">
+          Open the bulk provider import page
+        </Link>
       </div>
     </div>
   );

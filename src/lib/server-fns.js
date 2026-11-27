@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import {
+  importProvidersFromCsv,
+  importProvidersFromPdf,
   importSheet,
   listPortalSecrets,
   revealPortalSecret,
@@ -64,4 +66,38 @@ export const revealPortalSecretFn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) =>
     revealPortalSecret({ client: context.getBase44().asServiceRole, user: context.user, id: data.id }),
+  );
+
+export const importProvidersCsvFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      rows: z
+        .array(
+          z.object({
+            practice_name: z.string().max(200).optional(),
+            provider_name: z.string().min(1).max(200),
+            credentials: z.string().max(100).optional(),
+            specialty: z.string().max(200).optional(),
+            npi: z.string().max(40).optional(),
+            caqh_id: z.string().max(60).optional(),
+            email: z.string().max(200).optional(),
+            phone: z.string().max(60).optional(),
+            state: z.string().max(60).optional(),
+            rep: z.string().max(120).optional(),
+            payers: z.string().max(500).optional(),
+          }),
+        )
+        .max(500),
+    }),
+  )
+  .handler(async ({ data, context }) =>
+    importProvidersFromCsv({ client: context.getBase44().asServiceRole, user: context.user, rows: data.rows }),
+  );
+
+export const importProvidersPdfFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ fileUrl: z.string().min(1) }))
+  .handler(async ({ data, context }) =>
+    importProvidersFromPdf({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
   );

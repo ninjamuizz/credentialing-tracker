@@ -8,6 +8,7 @@ import {
   BarChart3,
   Bell,
   Upload,
+  UserPlus,
   ScrollText,
   Settings,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export const NAV_GROUPS = [
     items: [
       { label: "Notifications", to: "/notifications", icon: Bell, roles: ALL },
       { label: "Import", to: "/import", icon: Upload, roles: LEADS },
+      { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: LEADS },
       { label: "Settings", to: "/settings", icon: Settings, roles: LEADS },
     ],
   },
