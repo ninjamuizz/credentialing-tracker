@@ -33,6 +33,11 @@ const cleanPayerName = (value) => {
   return fixes[raw.toUpperCase()] || raw;
 };
 
+const num = (value) => {
+  const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
 const list = async (client, name) => {
   const result = await client.entities[name].list({ limit: 500 });
   return Array.isArray(result) ? result : result?.items ?? [];
@@ -650,6 +655,12 @@ export async function ingestProviders({ client, rows, source = "import" }) {
         states: state ? [state] : [],
         assigned_rep: cleanName(row.rep),
         intake_status: "manual",
+        app_total: num(row.no_of_applications),
+        app_approved: num(row.approved),
+        app_pending: num(row.pending),
+        app_rejected: num(row.rejected),
+        app_submitted: num(row.submitted),
+        app_suspended: num(row.suspended),
         active: true,
         description: [
           row.state_license_no && `State licence no: ${cleanName(row.state_license_no)}`,
@@ -721,6 +732,11 @@ export async function ingestProviders({ client, rows, source = "import" }) {
       if (state && !(provider.states || []).includes(state)) patch.states = [...(provider.states || []), state];
       if (!provider.npi && row.npi) patch.npi = cleanName(row.npi);
       if (!provider.specialty && row.specialty) patch.specialty = cleanName(row.specialty);
+      ["no_of_applications", "approved", "pending", "rejected", "submitted", "suspended"].forEach((field) => {
+        const target = field === "no_of_applications" ? "app_total" : `app_${field}`;
+        const n = num(row[field]);
+        if (n > 0) patch[target] = n;
+      });
       if (Object.keys(patch).length) await client.entities.Provider.update(provider.id, patch);
       changes.push({ type: "provider_matched", detail: providerName });
     }

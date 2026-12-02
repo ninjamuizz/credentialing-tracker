@@ -301,3 +301,49 @@ export function downloadFile(filename, content, mime = "text/csv;charset=utf-8")
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+/* Reported application portfolio — the per-provider counts captured on the CSV
+   import (total / approved / pending / rejected / submitted / suspended). When a
+   provider has real per-payer Application records those take over; otherwise the
+   reported counts feed the dashboards so the "number of applications" charts
+   reflect what was uploaded. */
+export const PORTFOLIO_FIELDS = [
+  { key: "app_approved", status: "approved" },
+  { key: "app_pending", status: "pending" },
+  { key: "app_rejected", status: "denied" },
+  { key: "app_submitted", status: "submitted" },
+  { key: "app_suspended", status: "suspended" },
+];
+
+export function portfolioStatusMix(providers, applications, scopeIds) {
+  const hasReal = new Set(
+    (applications || []).filter((a) => scopeIds.has(a.provider_id)).map((a) => a.provider_id),
+  );
+  const mix = {};
+  (providers || []).forEach((p) => {
+    if (!scopeIds.has(p.id)) return;
+    if (hasReal.has(p.id)) return;
+    PORTFOLIO_FIELDS.forEach(({ key, status }) => {
+      const n = Number(p[key] || 0);
+      if (n > 0) mix[status] = (mix[status] || 0) + n;
+    });
+  });
+  (applications || []).forEach((a) => {
+    if (!scopeIds.has(a.provider_id)) return;
+    mix[a.status] = (mix[a.status] || 0) + 1;
+  });
+  return mix;
+}
+
+export function portfolioTotals(mix) {
+  const total = Object.values(mix || {}).reduce((sum, v) => sum + v, 0);
+  const open = ["not_started", "submitted", "in_process", "pending"].reduce(
+    (sum, key) => sum + ((mix && mix[key]) || 0),
+    0,
+  );
+  const awaiting = ["submitted", "in_process"].reduce(
+    (sum, key) => sum + ((mix && mix[key]) || 0),
+    0,
+  );
+  return { total, open, awaiting };
+}

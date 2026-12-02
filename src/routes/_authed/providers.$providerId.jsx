@@ -8,7 +8,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import PageSkeleton from "@/components/shared/PageSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import { useTracker } from "@/lib/TrackerContext";
-import { providerReadiness, formatDate } from "@/lib/tracker";
+import { providerApplications, providerReadiness, formatDate } from "@/lib/tracker";
 import { syncLinxmdProvider } from "@/lib/server-fns";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +30,40 @@ function ProviderLayout() {
     () => (provider ? providerReadiness(provider.id, data) : null),
     [provider, data],
   );
+
+  const portfolio = useMemo(() => {
+    const real = providerApplications(providerId, data);
+    if (real.length) {
+      const c = {};
+      real.forEach((app) => (c[app.status] = (c[app.status] || 0) + 1));
+      return {
+        total: real.length,
+        approved: c.approved || 0,
+        pending: c.pending || 0,
+        submitted: c.submitted || 0,
+        rejected: c.denied || 0,
+        suspended: c.suspended || 0,
+      };
+    }
+    const total = Number(provider?.app_total || 0);
+    if (
+      !total &&
+      !provider?.app_approved &&
+      !provider?.app_pending &&
+      !provider?.app_submitted &&
+      !provider?.app_rejected &&
+      !provider?.app_suspended
+    )
+      return null;
+    return {
+      total,
+      approved: Number(provider?.app_approved || 0),
+      pending: Number(provider?.app_pending || 0),
+      submitted: Number(provider?.app_submitted || 0),
+      rejected: Number(provider?.app_rejected || 0),
+      suspended: Number(provider?.app_suspended || 0),
+    };
+  }, [provider, providerId, data]);
 
   if (data.loading) return <PageSkeleton rows={5} />;
   if (!provider) {
@@ -120,6 +154,16 @@ function ProviderLayout() {
                   <span>Intake {formatDate(provider.intake_submitted_date)}</span>
                 ) : null}
               </div>
+              {portfolio ? (
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                  <span className="font-medium text-foreground">{portfolio.total} applications</span>
+                  <span className="text-emerald-600">{portfolio.approved} approved</span>
+                  <span className="text-orange-600">{portfolio.pending} pending</span>
+                  <span className="text-blue-600">{portfolio.submitted} submitted</span>
+                  <span className="text-red-600">{portfolio.rejected} rejected</span>
+                  <span className="text-purple-600">{portfolio.suspended} suspended</span>
+                </div>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

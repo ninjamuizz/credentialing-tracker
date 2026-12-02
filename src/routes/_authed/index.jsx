@@ -35,6 +35,8 @@ import {
   missingByCategory,
   monthlySeries,
   payerTurnaround,
+  portfolioStatusMix,
+  portfolioTotals,
   providerReadiness,
   requestFunnel,
   staleTone,
@@ -56,6 +58,7 @@ const STATUS_COLORS = {
   approved: "#059669",
   denied: "#B91C1C",
   withdrawn: "#CBD5E1",
+  suspended: "#7C3AED",
 };
 
 const STATUS_LABELS = {
@@ -67,6 +70,7 @@ const STATUS_LABELS = {
   approved: "Approved",
   denied: "Denied",
   withdrawn: "Withdrawn",
+  suspended: "Suspended",
 };
 
 function DashboardPage() {
@@ -120,6 +124,8 @@ function DashboardPage() {
 
   const goodToGo = readiness.filter((row) => row.readiness.status === "good_to_go").length;
   const blocked = readiness.filter((row) => row.readiness.status === "blocked").length;
+  const mix = portfolioStatusMix(scopedProviders, scopedApps, scopedIds);
+  const { total: effectiveTotal, open: effectiveOpen, awaiting: effectiveAwaiting } = portfolioTotals(mix);
   const counts = statusCounts(scopedApps);
   const openApps = scopedApps.filter((app) => ["not_started", "submitted", "in_process", "pending"].includes(app.status));
   const awaiting = scopedApps.filter((app) => ["submitted", "in_process"].includes(app.status)).length;
@@ -258,8 +264,8 @@ function DashboardPage() {
           tone="danger"
           icon={AlertTriangle}
         />
-        <KpiCard label="Open applications" value={openApps.length} hint={`${scopedApps.length} in total`} tone="info" icon={FileCheck2} />
-        <KpiCard label="Awaiting approval" value={awaiting} hint="submitted or in process" tone="warning" icon={Clock} />
+        <KpiCard label="Open applications" value={effectiveOpen} hint={`${effectiveTotal} in total`} tone="info" icon={FileCheck2} />
+        <KpiCard label="Awaiting approval" value={effectiveAwaiting} hint="submitted or in process" tone="warning" icon={Clock} />
         <KpiCard
           label="Overdue follow-ups"
           value={overdueFollowups.length}
@@ -287,9 +293,9 @@ function DashboardPage() {
         </SectionCard>
 
         <SectionCard className="lg:col-span-5" title="Applications by status" description="All payers and states in view">
-          {scopedApps.length ? (
+          {effectiveTotal > 0 ? (
             <BarChartCard
-              data={Object.entries(counts)
+              data={Object.entries(mix)
                 .filter(([status]) => status !== "withdrawn")
                 .map(([status, value]) => ({
                   name: STATUS_LABELS[status] || status,

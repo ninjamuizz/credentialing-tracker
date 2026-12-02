@@ -87,6 +87,12 @@ export const importProvidersCsvFn = createServerFn({ method: "POST" })
             state: z.string().max(60).optional(),
             rep: z.string().max(120).optional(),
             payers: z.string().max(500).optional(),
+            no_of_applications: z.string().max(20).optional(),
+            approved: z.string().max(20).optional(),
+            pending: z.string().max(20).optional(),
+            rejected: z.string().max(20).optional(),
+            submitted: z.string().max(20).optional(),
+            suspended: z.string().max(20).optional(),
           }),
         )
         .max(500),

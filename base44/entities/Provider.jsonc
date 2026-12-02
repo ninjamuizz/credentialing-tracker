@@ -76,6 +76,36 @@
       "title": "Intake submitted date",
       "format": "date"
     },
+    "app_total": {
+      "type": "number",
+      "title": "Reported applications (total)",
+      "default": 0
+    },
+    "app_approved": {
+      "type": "number",
+      "title": "Reported approved",
+      "default": 0
+    },
+    "app_pending": {
+      "type": "number",
+      "title": "Reported pending",
+      "default": 0
+    },
+    "app_rejected": {
+      "type": "number",
+      "title": "Reported rejected",
+      "default": 0
+    },
+    "app_submitted": {
+      "type": "number",
+      "title": "Reported submitted",
+      "default": 0
+    },
+    "app_suspended": {
+      "type": "number",
+      "title": "Reported suspended",
+      "default": 0
+    },
     "active": {
       "type": "boolean",
       "title": "Active",

@@ -9,8 +9,10 @@ import { importProvidersCsvFn } from "@/lib/server-fns";
 import { downloadCsv } from "@/lib/utils";
 
 const TEMPLATE_ROWS = [
-  ["provider_name", "practice_name", "credentials", "specialty", "npi", "caqh_id", "email", "phone", "state", "rep", "payers"],
-  ["Dr. Jane Smith", "Main Street Clinic", "MD", "Family Medicine", "1234567890", "12345678", "jane@clinic.com", "555-0100", "TX", "A. Rep", "Aetna, BCBS, Cigna"],
+  [
+    "provider_name", "practice_name", "credentials", "specialty", "npi", "caqh_id", "email", "phone", "state", "rep", "payers",
+    "no_of_applications", "approved", "pending", "rejected", "submitted", "suspended",
+  ],
 ];
 
 const HEADER_MAP = {
@@ -25,6 +27,8 @@ const HEADER_MAP = {
   state: "state", states: "state",
   rep: "rep", assigned_rep: "rep", representative: "rep",
   payers: "payers", insurances: "payers", insurance: "payers",
+  no_of_applications: "no_of_applications", no_of_apps: "no_of_applications", applications: "no_of_applications", total_applications: "no_of_applications",
+  approved: "approved", pending: "pending", rejected: "rejected", submitted: "submitted", suspended: "suspended",
 };
 
 function parseCsv(text) {
@@ -137,9 +141,10 @@ export default function ImportProvidersCsvCard() {
         <p className="text-[11px] text-muted-foreground">
           Expected columns:{" "}
           <span className="font-mono">
-            provider_name, practice_name, credentials, specialty, npi, caqh_id, email, phone, state, rep, payers
+            provider_name, practice_name, credentials, specialty, npi, caqh_id, email, phone, state, rep, payers, no_of_applications, approved, pending, rejected, submitted, suspended
           </span>{" "}
-          (payers comma-separated). Only <span className="font-medium">provider_name</span> is required.
+          (payers comma-separated). Only <span className="font-medium">provider_name</span> is required; the last six
+          columns capture a provider's reported application counts and feed the dashboards.
         </p>
         {rows.length > 0 ? (
           <p className="text-[11px] text-foreground">{rows.length} provider row(s) ready to import.</p>

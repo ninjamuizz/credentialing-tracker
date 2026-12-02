@@ -12,7 +12,7 @@ import TrendChart from "@/components/charts/TrendChart";
 import { Button } from "@/components/ui/button";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
-import { OPEN_STATUSES, monthlySeries, providerReadiness, statusCounts } from "@/lib/tracker";
+import { OPEN_STATUSES, monthlySeries, portfolioStatusMix, portfolioTotals, providerReadiness, statusCounts } from "@/lib/tracker";
 
 export const Route = createFileRoute("/_authed/practices/$practiceId")({
   head: () => ({ meta: [{ title: "Practice · Credentialing Tracker" }] }),
@@ -44,6 +44,9 @@ function PracticeDetailPage() {
     );
   }
 
+  const scopeIds = new Set(providers.map((provider) => provider.id));
+  const mix = portfolioStatusMix(providers, apps, scopeIds);
+  const { total: effectiveTotal, open: effectiveOpen } = portfolioTotals(mix);
   const counts = statusCounts(apps);
   const goodToGo = readiness.filter((row) => row.readiness.status === "good_to_go").length;
 
@@ -76,8 +79,8 @@ function PracticeDetailPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Providers" value={providers.length} hint="in this practice" />
         <KpiCard label="Good to go" value={goodToGo} tone="success" hint="ready for phase 2" />
-        <KpiCard label="Open applications" value={apps.filter((app) => OPEN_STATUSES.includes(app.status)).length} tone="info" hint="in progress" />
-        <KpiCard label="Approved" value={counts.approved || 0} tone="success" hint="all payers" />
+        <KpiCard label="Open applications" value={effectiveOpen} tone="info" hint={`${effectiveTotal} in total`} />
+        <KpiCard label="Approved" value={mix.approved || 0} tone="success" hint="all payers" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -114,10 +117,10 @@ function PracticeDetailPage() {
         </SectionCard>
 
         <SectionCard className="lg:col-span-5" title="Application status mix" description="Across this practice">
-          {apps.length ? (
+          {effectiveTotal > 0 ? (
             <DonutChart
-              data={Object.entries(counts).map(([status, value]) => ({
-                name: status.replace(/_/g, " "),
+              data={Object.entries(mix).map(([status, value]) => ({
+                name: status === "suspended" ? "Suspended" : status.replace(/_/g, " "),
                 value,
                 color:
                   status === "approved"
@@ -130,7 +133,9 @@ function PracticeDetailPage() {
                           ? "#EA580C"
                           : status === "submitted"
                             ? "#2563EB"
-                            : "#94A3B8",
+                            : status === "suspended"
+                              ? "#7C3AED"
+                              : "#94A3B8",
               }))}
               centerLabel="applications"
             />
