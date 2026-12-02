@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import {
+  importCredentialingGrid,
   importProvidersFromCsv,
   importProvidersFromPdf,
   importSheet,
@@ -100,4 +101,21 @@ export const importProvidersPdfFn = createServerFn({ method: "POST" })
   .validator(z.object({ fileUrl: z.string().min(1) }))
   .handler(async ({ data, context }) =>
     importProvidersFromPdf({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
+  );
+
+export const importCredentialingGridFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      fileUrl: z.string().min(1),
+      practiceId: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) =>
+    importCredentialingGrid({
+      client: context.getBase44().asServiceRole,
+      user: context.user,
+      fileUrl: data.fileUrl,
+      practiceId: data.practiceId,
+    }),
   );

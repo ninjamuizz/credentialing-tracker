@@ -765,3 +765,322 @@ export async function importProvidersFromPdf({ client, user, fileUrl }) {
   });
   return result;
 }
+
+/* ------------------------------------------------------ credentialing grid */
+
+const CRED_GRID_SCHEMA = {
+  type: "object",
+  properties: {
+    practice_name: {
+      type: "string",
+      description: "The practice/client name from the workbook header or sheet title.",
+    },
+    summary: {
+      type: "object",
+      properties: {
+        total: { type: "number" },
+        approved: { type: "number" },
+        pending: { type: "number" },
+        submitted: { type: "number" },
+        in_process: { type: "number" },
+      },
+    },
+    cred_updates: {
+      type: "array",
+      description: "Rows from the Cred Updates sheet (after the summary block): one per payer/provider status.",
+      items: {
+        type: "object",
+        properties: {
+          payer: { type: "string" },
+          provider_name: { type: "string" },
+          status: { type: "string" },
+          submission_date: { type: "string" },
+          turnaround_time: { type: "string" },
+          remarks: { type: "string" },
+          followup_date_remarks: { type: "string" },
+        },
+      },
+    },
+    panel_closed: {
+      type: "array",
+      description: "Rows from the Panel Closed sheet.",
+      items: {
+        type: "object",
+        properties: {
+          payer: { type: "string" },
+          provider_name: { type: "string" },
+          status: { type: "string" },
+          submission_date: { type: "string" },
+          remarks: { type: "string" },
+        },
+      },
+    },
+    approved: {
+      type: "array",
+      description: "Rows from the Approved sheet.",
+      items: {
+        type: "object",
+        properties: {
+          payer: { type: "string" },
+          provider_name: { type: "string" },
+          status: { type: "string" },
+          effective_date: { type: "string" },
+          recred_date: { type: "string" },
+          provider_id: { type: "string" },
+          lobs: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+const mapGridStatus = (raw) => {
+  const t = String(raw || "").toLowerCase().trim();
+  if (!t) return "submitted";
+  if (t.includes("panel closed") || t === "closed") return "panel_closed";
+  if (t.includes("inn") || t === "approved" || t.includes("in network") || t.includes("complete")) return "approved";
+  if (t.includes("in process") || t.includes("in-process") || t.includes("processing") || t.includes("under review"))
+    return "in_process";
+  if (t.includes("pending")) return "pending";
+  if (t.includes("denied") || t.includes("declined") || t.includes("rejected")) return "denied";
+  if (t.includes("not started") || t === "new" || t === "to do") return "not_started";
+  if (t.includes("submitted")) return "submitted";
+  return "submitted";
+};
+
+const gridLobFor = (payerName) => {
+  const n = String(payerName || "").toLowerCase();
+  if (n.includes("medicaid")) return "Medicaid";
+  if (n.includes("medicare")) return "Medicare";
+  return "Commercial";
+};
+
+const parseGridDate = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+  const m = String(value).match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
+  if (m) {
+    const year = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${year}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  }
+  return "";
+};
+
+const parseGridDays = (value) => {
+  const m = String(value || "").match(/(\d+)/);
+  return m ? Number(m[1]) : null;
+};
+
+const stringifyId = (value) => (value == null ? "" : String(value).replace(/\.0+$/, "").trim());
+
+export async function importCredentialingGrid({ client, user, fileUrl, practiceId }) {
+  const extracted = await client.integrations.Core.ExtractDataFromUploadedFile({
+    file_url: fileUrl,
+    json_schema: CRED_GRID_SCHEMA,
+  });
+  if (extracted?.status !== "success") {
+    return { ok: false, error: extracted?.details || "The file could not be read.", changes: [] };
+  }
+  const grid = extracted.output || {};
+  const practiceNameFromFile = cleanName(grid.practice_name || "");
+
+  const [practices, providers, payers, applications] = await Promise.all([
+    list(client, "Practice"),
+    list(client, "Provider"),
+    list(client, "Payer"),
+    list(client, "Application"),
+  ]);
+
+  let practice = practiceId ? practices.find((p) => p.id === practiceId) : null;
+  if (!practice && practiceNameFromFile) {
+    practice =
+      practices.find((p) => normKey(p.name) === normKey(practiceNameFromFile)) ||
+      (await client.entities.Practice.create({
+        name: practiceNameFromFile,
+        state: "",
+        notes: "Created from credentialing grid import.",
+      }));
+  }
+  const practiceState = practice?.state || "";
+  const practiceIdResolved = practice?.id || "";
+
+  const providerByName = new Map(providers.map((p) => [normKey(p.full_name), p]));
+  const payerByName = new Map(payers.map((p) => [normKey(p.name), p]));
+  const appKey = (providerId, payerName, state) => `${providerId}|${normKey(payerName)}|${state}`;
+  const appMap = new Map(
+    applications.map((a) => [appKey(a.provider_id, a.payer_name, a.state || ""), a]),
+  );
+
+  const changes = [];
+  let createdProviders = 0;
+  let createdApplications = 0;
+  let updatedApplications = 0;
+  let createdFollowups = 0;
+
+  const resolveProvider = async (name) => {
+    const clean = cleanName(name);
+    if (!clean) return null;
+    let provider = providerByName.get(normKey(clean));
+    if (!provider) {
+      provider = await client.entities.Provider.create({
+        full_name: clean,
+        practice_id: practiceIdResolved,
+        states: practiceState ? [practiceState] : [],
+        intake_status: "manual",
+        active: true,
+      });
+      providerByName.set(normKey(clean), provider);
+      createdProviders += 1;
+      changes.push({ type: "provider_created", detail: clean });
+    } else if (!provider.practice_id && practiceIdResolved) {
+      await client.entities.Provider.update(provider.id, { practice_id: practiceIdResolved });
+    }
+    return provider;
+  };
+
+  const resolvePayer = async (name) => {
+    const clean = cleanPayerName(name);
+    if (!clean) return null;
+    let payer = payerByName.get(normKey(clean));
+    if (!payer) {
+      const lob = gridLobFor(clean);
+      payer = await client.entities.Payer.create({
+        name: clean,
+        type: lob === "Medicare" ? "Medicare" : lob === "Medicaid" ? "Medicaid" : "Commercial",
+        states: practiceState ? [practiceState] : [],
+        active: true,
+      });
+      payerByName.set(normKey(clean), payer);
+      changes.push({ type: "payer_created", detail: clean });
+    }
+    return payer;
+  };
+
+  const upsert = async (row, sheet) => {
+    const provider = await resolveProvider(row.provider_name);
+    const payer = await resolvePayer(row.payer);
+    if (!provider || !payer) {
+      changes.push({ type: "skipped", detail: "Row missing provider or payer" });
+      return;
+    }
+    const state = practiceState || "";
+    const status = mapGridStatus(row.status);
+    const lob = gridLobFor(payer.name);
+    const key = appKey(provider.id, payer.name, state);
+    const submittedDate = parseGridDate(row.submission_date);
+    const effectiveDate = parseGridDate(row.effective_date);
+    const recredDate = parseGridDate(row.recred_date);
+    const turnDays = parseGridDays(row.turnaround_time);
+    const description = [
+      recredDate && `Re-cred: ${recredDate}`,
+      row.lobs && `LOBs: ${cleanName(row.lobs)}`,
+      row.remarks && `Remarks: ${cleanName(row.remarks)}`,
+      row.followup_date_remarks && `Follow-up: ${cleanName(row.followup_date_remarks)}`,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+      .slice(0, 1000);
+
+    const patch = {
+      provider_id: provider.id,
+      payer_id: payer.id,
+      payer_name: payer.name,
+      state,
+      line_of_business: lob,
+      status,
+      submitted_date: submittedDate || today(),
+      last_worked_date: today(),
+      description,
+    };
+    if (turnDays != null) patch.payer_stated_processing_days = turnDays;
+    if (effectiveDate) patch.effective_date = effectiveDate;
+    if (row.provider_id) patch.payer_provider_id = stringifyId(row.provider_id);
+    if (sheet === "panel_closed") {
+      patch.panel_closed_note = cleanName(row.remarks) || "";
+      patch.panel_closed_date = submittedDate || "";
+    }
+    if (sheet === "cred_updates") {
+      const fu = parseGridDate(row.followup_date_remarks);
+      if (fu) patch.next_followup_date = fu;
+      if (submittedDate) patch.last_followup_date = submittedDate;
+    }
+    if (status === "pending") patch.pending_note = cleanName(row.remarks) || "";
+
+    let app = appMap.get(key);
+    if (app) {
+      const fromStatus = app.status;
+      await client.entities.Application.update(app.id, patch);
+      app = { ...app, ...patch };
+      appMap.set(key, app);
+      updatedApplications += 1;
+      changes.push({ type: "application_updated", detail: `${provider.full_name} · ${payer.name} (${status})` });
+      if (fromStatus !== status) {
+        await client.entities.StatusHistory.create({
+          application_id: app.id,
+          from_status: fromStatus,
+          to_status: status,
+          reason: `Credentialing grid import (${sheet})`,
+          changed_by: user?.full_name || user?.email || "import",
+          date: today(),
+        });
+      }
+    } else {
+      app = await client.entities.Application.create(patch);
+      appMap.set(key, app);
+      createdApplications += 1;
+      changes.push({ type: "application_created", detail: `${provider.full_name} · ${payer.name} (${status})` });
+      await client.entities.StatusHistory.create({
+        application_id: app.id,
+        from_status: "not_started",
+        to_status: status,
+        reason: `Credentialing grid import (${sheet})`,
+        changed_by: user?.full_name || user?.email || "import",
+        date: today(),
+      });
+    }
+
+    const remarkText = cleanName(row.remarks || row.followup_date_remarks);
+    if (remarkText) {
+      const fdate = parseGridDate(row.followup_date_remarks) || submittedDate || today();
+      await client.entities.Followup.create({
+        application_id: app.id,
+        provider_id: provider.id,
+        date: fdate,
+        method: "email",
+        summary: remarkText.slice(0, 500),
+        outcome:
+          status === "approved" ? "approved" : status === "denied" ? "denied" : status === "in_process" ? "progress" : "no_change",
+        author: user?.full_name || user?.email || "import",
+      });
+      createdFollowups += 1;
+    }
+  };
+
+  for (const row of grid.cred_updates || []) await upsert(row, "cred_updates");
+  for (const row of grid.panel_closed || []) await upsert(row, "panel_closed");
+  for (const row of grid.approved || []) await upsert(row, "approved");
+
+  await client.entities.AuditLog.create({
+    actor: user?.full_name || user?.email,
+    actor_email: user?.email,
+    action: "import",
+    entity: "Application",
+    summary: `Credentialing grid import: ${createdApplications} new, ${updatedApplications} updated, ${createdFollowups} follow-ups`,
+  });
+
+  return {
+    ok: true,
+    changes,
+    counts: {
+      createdProviders,
+      createdApplications,
+      updatedApplications,
+      createdFollowups,
+      rows: (grid.cred_updates?.length || 0) + (grid.panel_closed?.length || 0) + (grid.approved?.length || 0),
+      skipped: changes.filter((c) => c.type === "skipped").length,
+    },
+    practice: practice ? { id: practice.id, name: practice.name } : null,
+    summary: grid.summary || null,
+  };
+}

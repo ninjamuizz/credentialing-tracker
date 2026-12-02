@@ -6,6 +6,7 @@ import { useTracker } from "@/lib/TrackerContext";
 import { downloadCsv } from "@/lib/utils";
 import ImportProvidersCsvCard from "@/components/import/ImportProvidersCsvCard";
 import ImportProvidersPdfCard from "@/components/import/ImportProvidersPdfCard";
+import ImportCredentialingGridCard from "@/components/import/ImportCredentialingGridCard";
 
 export const Route = createFileRoute("/_authed/import-providers")({
   head: () => ({ meta: [{ title: "Import providers · Credentialing Tracker" }] }),
@@ -72,6 +73,7 @@ function ImportProvidersPage() {
         <ImportProvidersCsvCard />
         <ImportProvidersPdfCard />
       </div>
+      <ImportCredentialingGridCard />
     </div>
   );
 }

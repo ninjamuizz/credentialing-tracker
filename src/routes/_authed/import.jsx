@@ -4,6 +4,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import ImportSheetCard from "@/components/import/ImportSheetCard";
 import ManualProviderCard from "@/components/import/ManualProviderCard";
 import ImportProvidersCsvCard from "@/components/import/ImportProvidersCsvCard";
+import ImportCredentialingGridCard from "@/components/import/ImportCredentialingGridCard";
 import { useTracker } from "@/lib/TrackerContext";
 
 export const Route = createFileRoute("/_authed/import")({
@@ -43,6 +44,7 @@ function ImportPage() {
         <ImportSheetCard />
         <ManualProviderCard />
         <ImportProvidersCsvCard />
+        <ImportCredentialingGridCard />
       </div>
 
       <div className="text-center text-xs text-muted-foreground">
