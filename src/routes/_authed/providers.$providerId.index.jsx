@@ -127,6 +127,11 @@ function ProviderOverview() {
               header: "Expected",
               render: (row) => formatDate(row.expected_decision_date),
             },
+            {
+              key: "remarks",
+              header: "Remarks",
+              render: (row) => (row.remarks ? <span className="line-clamp-2 max-w-[200px] text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">—</span>),
+            },
           ]}
           rows={apps.slice(0, 6)}
           empty={<EmptyState title="No applications yet" />}

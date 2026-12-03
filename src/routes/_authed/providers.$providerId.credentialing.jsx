@@ -33,6 +33,31 @@ function ProviderCredentialingTab() {
     { key: "status", header: "Status", render: (row) => <StatusBadge status={row.status} /> },
     { key: "submitted", header: "Submitted", render: (row) => formatDate(row.submitted_date) },
     {
+      key: "turnaround",
+      header: "Turnaround",
+      render: (row) => (row.payer_stated_processing_days ? `${row.payer_stated_processing_days}d` : <span className="text-muted-foreground">—</span>),
+    },
+    {
+      key: "remarks",
+      header: "Remarks",
+      render: (row) => (row.remarks ? <span className="line-clamp-2 max-w-[220px] text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">—</span>),
+    },
+    {
+      key: "followup",
+      header: "Follow-up date & remarks",
+      render: (row) => {
+        const date = row.next_followup_date ? formatDate(row.next_followup_date) : "";
+        const text = row.followup_remarks || "";
+        if (!date && !text) return <span className="text-muted-foreground">—</span>;
+        return (
+          <div className="max-w-[240px]">
+            {date ? <p className="text-[11px] font-medium text-foreground">{date}</p> : null}
+            {text ? <p className="line-clamp-2 text-[12px] text-muted-foreground">{text}</p> : null}
+          </div>
+        );
+      },
+    },
+    {
       key: "expected",
       header: "Expected decision",
       render: (row) => formatDate(row.expected_decision_date),

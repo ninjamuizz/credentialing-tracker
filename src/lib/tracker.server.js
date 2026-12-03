@@ -956,6 +956,8 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
       submitted_date: submittedDate || today(),
       last_worked_date: today(),
       description,
+      remarks: cleanName(row.remarks || "").slice(0, 1000),
+      followup_remarks: cleanName(row.followup_date_remarks || "").slice(0, 1000),
     };
     if (turnDays != null) patch.payer_stated_processing_days = turnDays;
     if (effectiveDate) patch.effective_date = effectiveDate;

@@ -172,6 +172,16 @@
       "type": "string",
       "title": "Billing month"
     },
+    "remarks": {
+      "type": "string",
+      "title": "Remarks",
+      "maxLength": 1000
+    },
+    "followup_remarks": {
+      "type": "string",
+      "title": "Follow-up date & remarks",
+      "maxLength": 1000
+    },
     "description": {
       "type": "string",
       "title": "Description",
