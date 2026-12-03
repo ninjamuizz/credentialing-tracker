@@ -787,66 +787,13 @@ export async function importProvidersFromPdf({ client, user, fileUrl }) {
 const CRED_GRID_SCHEMA = {
   type: "object",
   properties: {
-    practice_name: {
-      type: "string",
-      description: "The practice/client name from the workbook header or sheet title.",
-    },
-    summary: {
-      type: "object",
-      properties: {
-        total: { type: "number" },
-        approved: { type: "number" },
-        pending: { type: "number" },
-        submitted: { type: "number" },
-        in_process: { type: "number" },
-      },
-    },
-    cred_updates: {
-      type: "array",
-      description: "Rows from the Cred Updates sheet (after the summary block): one per payer/provider status.",
-      items: {
-        type: "object",
-        properties: {
-          payer: { type: "string" },
-          provider_name: { type: "string" },
-          status: { type: "string" },
-          submission_date: { type: "string" },
-          turnaround_time: { type: "string" },
-          remarks: { type: "string" },
-          followup_date_remarks: { type: "string" },
-        },
-      },
-    },
-    panel_closed: {
-      type: "array",
-      description: "Rows from the Panel Closed sheet.",
-      items: {
-        type: "object",
-        properties: {
-          payer: { type: "string" },
-          provider_name: { type: "string" },
-          status: { type: "string" },
-          submission_date: { type: "string" },
-          remarks: { type: "string" },
-        },
-      },
-    },
-    approved: {
-      type: "array",
-      description: "Rows from the Approved sheet.",
-      items: {
-        type: "object",
-        properties: {
-          payer: { type: "string" },
-          provider_name: { type: "string" },
-          status: { type: "string" },
-          effective_date: { type: "string" },
-          recred_date: { type: "string" },
-          provider_id: { type: "string" },
-          lobs: { type: "string" },
-        },
-      },
-    },
+    payer: { type: "string" },
+    provider_name: { type: "string" },
+    status: { type: "string" },
+    submission_date: { type: "string" },
+    turnaround_time: { type: "string" },
+    remarks: { type: "string" },
+    followup_date_remarks: { type: "string" },
   },
 };
 
@@ -898,8 +845,9 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
   if (extracted?.status !== "success") {
     return { ok: false, error: extracted?.details || "The file could not be read.", changes: [] };
   }
-  const grid = extracted.output || {};
-  const practiceNameFromFile = cleanName(grid.practice_name || "");
+  const grid = extracted.output;
+  const allRows = Array.isArray(grid) ? grid : Array.isArray(grid?.rows) ? grid.rows : [];
+  const practiceNameFromFile = Array.isArray(grid) ? "" : cleanName(grid?.practice_name || "");
 
   const [practices, providers, payers, applications] = await Promise.all([
     list(client, "Practice"),
@@ -1073,9 +1021,7 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
     }
   };
 
-  for (const row of grid.cred_updates || []) await upsert(row, "cred_updates");
-  for (const row of grid.panel_closed || []) await upsert(row, "panel_closed");
-  for (const row of grid.approved || []) await upsert(row, "approved");
+  for (const row of allRows) await upsert(row, "cred_updates");
 
   await client.entities.AuditLog.create({
     actor: user?.full_name || user?.email,
@@ -1093,7 +1039,7 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
       createdApplications,
       updatedApplications,
       createdFollowups,
-      rows: (grid.cred_updates?.length || 0) + (grid.panel_closed?.length || 0) + (grid.approved?.length || 0),
+      rows: allRows.length,
       skipped: changes.filter((c) => c.type === "skipped").length,
     },
     practice: practice ? { id: practice.id, name: practice.name } : null,
