@@ -13,6 +13,7 @@ export function sheetStatus(value) {
   const text = sheetText(value).toLowerCase().replace(/[_-]/g, " ");
   if (!text || /not started|to do|^new$/.test(text)) return "not_started";
   if (/panel closed|^closed$/.test(text)) return "panel_closed";
+  if (/out of state|outside (the )?state|not in state/.test(text)) return "out_of_state";
   if (/suspend|on hold/.test(text)) return "suspended";
   if (/denied|declined|reject/.test(text)) return "denied";
   if (/withdraw/.test(text)) return "withdrawn";

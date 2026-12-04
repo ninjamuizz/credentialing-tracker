@@ -32,6 +32,7 @@ const STATUS_OPTIONS = [
   { value: "in_process", label: "In process" },
   { value: "pending", label: "Pending" },
   { value: "panel_closed", label: "Panel closed" },
+  { value: "out_of_state", label: "Out of state" },
   { value: "approved", label: "Approved" },
   { value: "denied", label: "Denied" },
   { value: "withdrawn", label: "Withdrawn" },

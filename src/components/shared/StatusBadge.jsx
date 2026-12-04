@@ -8,6 +8,7 @@ const META = {
   in_process: { label: "In process", tone: "bg-amber-50 text-amber-700 border-amber-200", Icon: Clock },
   pending: { label: "Pending", tone: "bg-orange-50 text-orange-700 border-orange-200", Icon: Clock },
   panel_closed: { label: "Panel closed", tone: "bg-gray-100 text-gray-600 border-gray-200", Icon: MinusCircle },
+  out_of_state: { label: "Out of state", tone: "bg-slate-100 text-slate-600 border-slate-200", Icon: MinusCircle },
   approved: { label: "Approved", tone: "bg-emerald-50 text-emerald-700 border-emerald-200", Icon: CheckCircle2 },
   denied: { label: "Denied", tone: "bg-red-100 text-red-800 border-red-300", Icon: XCircle },
   withdrawn: { label: "Withdrawn", tone: "bg-slate-100 text-slate-500 border-slate-200", Icon: MinusCircle },
