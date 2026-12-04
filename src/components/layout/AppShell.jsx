@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Bell, LogOut, Menu, Search, ShieldCheck } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/navigation";
@@ -84,6 +85,12 @@ export default function AppShell({ children }) {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(localStorage.getItem("sidebar-collapsed") === "1"), []);
+  const toggleSidebar = () => {
+    localStorage.setItem("sidebar-collapsed", collapsed ? "0" : "1");
+    setCollapsed(!collapsed);
+  };
   const { notifications, providers, practices, payers, applications } = useTracker();
   const notificationCount = notifications.filter((note) => !note.cleared).length;
 
@@ -140,7 +147,7 @@ export default function AppShell({ children }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-border bg-card lg:flex">
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-border bg-card", !collapsed && "lg:flex")}>
         <div className="flex h-16 items-center border-b border-border px-4">
           <BrandMark />
         </div>
@@ -158,7 +165,7 @@ export default function AppShell({ children }) {
         </div>
       </aside>
 
-      <div className="lg:pl-[248px]">
+      <div className={cn(!collapsed && "lg:pl-[248px]")}>
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur sm:px-6">
           <div className="flex items-center gap-2">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -174,6 +181,16 @@ export default function AppShell({ children }) {
                 <NavList role={role} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
               </SheetContent>
             </Sheet>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hidden lg:inline-flex"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
+              title={collapsed ? "Open sidebar" : "Close sidebar"}
+            >
+              {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+            </Button>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -231,7 +248,7 @@ export default function AppShell({ children }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className={cn("mx-auto w-full px-4", collapsed ? "max-w-none" : "max-w-[1400px]", "py-6 sm:px-6 lg:py-8")}>{children}</main>
       </div>
 
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} records={searchRecords} />
