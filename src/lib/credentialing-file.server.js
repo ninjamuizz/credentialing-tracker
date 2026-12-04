@@ -2,10 +2,11 @@ import { xlsxGrids } from "@/lib/xlsx-grid.server";
 import { GRID_SCHEMA, sheetKey, sheetText } from "@/lib/credentialing-sheet";
 
 const COLUMNS = [
-  ["Payer", "payer"], ["Provider Name", "provider_name"], ["Status", "status"],
-  ["Submission Date", "submission_date"], ["Turnaround Time", "turnaround_time"],
-  ["Remarks", "remarks"], ["Follow-up Date & Remarks", "followup_date_remarks"],
+  [["Payer", "Payer Name", "Insurance"], "payer"], [["Provider Name", "Provider"], "provider_name"], [["Status"], "status"],
+  [["Submission Date"], "submission_date"], [["Turnaround Time", "TAT"], "turnaround_time"],
+  [["Remarks"], "remarks"], [["Follow-up Date & Remarks", "Follow-up Date and Remarks", "Follow-up Remarks", "Follow-up"], "followup_date_remarks"],
 ];
+const columnIndex = (keys, labels) => labels.map((label) => keys.indexOf(sheetKey(label))).find((index) => index >= 0) ?? -1;
 
 function csvGrid(text) {
   const rows = [], row = [];
@@ -31,14 +32,14 @@ function csvGrid(text) {
 export function mapCredentialingGrids(grids) {
   const result = [];
   for (const { rows, date1904 } of grids) {
-    const header = rows.findIndex((row, index) => index < 20 && COLUMNS.every(([label]) => row.some((cell) => sheetKey(cell) === sheetKey(label))));
+    const header = rows.findIndex((row, index) => index < 20 && COLUMNS.every(([labels]) => columnIndex(row.map(sheetKey), labels) >= 0));
     if (header < 0) continue;
     const keys = rows[header].map(sheetKey);
-    const columns = COLUMNS.map(([label, key]) => [key, keys.indexOf(sheetKey(label))]);
+    const columns = COLUMNS.map(([labels, key]) => [key, columnIndex(keys, labels)]);
     for (const cells of rows.slice(header + 1)) {
       if (!cells.some((cell) => sheetText(cell))) continue;
       const row = Object.fromEntries(columns.map(([key, index]) => [key, sheetText(cells[index])]));
-      if (sheetKey(row.payer) === "payer" && sheetKey(row.provider_name) === "providername") continue;
+      if (sheetKey(row.payer) === "payer" && /^provider(name)?$/.test(sheetKey(row.provider_name))) continue;
       if (/^\d+(?:\.\d+)?$/.test(row.submission_date)) {
         const serial = Number(row.submission_date);
         if (serial > 0 && serial < 200000) row.submission_date = new Date(Date.UTC(date1904 ? 1904 : 1899, date1904 ? 0 : 11, date1904 ? 1 : 30) + Math.floor(serial) * 86400000).toISOString().slice(0, 10);
