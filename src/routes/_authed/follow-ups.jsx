@@ -12,6 +12,7 @@ import ExportMenu from "@/components/shared/ExportMenu";
 import { Button } from "@/components/ui/button";
 import ApplicationDrawer from "@/components/credentialing/ApplicationDrawer";
 import RequestDetailDialog from "@/components/readiness/RequestDetailDialog";
+import ProviderFollowupModule from "@/components/followups/ProviderFollowupModule";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
 import { REP_LIST } from "@/lib/constants";
@@ -33,9 +34,25 @@ function FollowupsPage() {
     const scoped = role === "client" ? [] : data.applications;
     return scoped
       .filter((app) => ["submitted", "in_process", "pending"].includes(app.status))
-      .filter((app) => matchesFilters(app, filters, data.providers))
-      .sort((a, b) => String(a.next_followup_date || "9999").localeCompare(String(b.next_followup_date || "9999")));
+      .filter((app) => matchesFilters(app, filters, data.providers));
   }, [data, filters, role]);
+
+  const grouped = useMemo(() => {
+    const map = new Map();
+    applications.forEach((app) => {
+      if (!map.has(app.provider_id)) map.set(app.provider_id, []);
+      map.get(app.provider_id).push(app);
+    });
+    return [...map.entries()]
+      .map(([providerId, apps]) => {
+        const provider = data.providers.find((item) => item.id === providerId);
+        const practice = data.practices.find((item) => item.id === provider?.practice_id);
+        const overdue = apps.filter((app) => app.next_followup_date && app.next_followup_date < todayISO()).length;
+        return { provider, practice, apps, overdue };
+      })
+      .filter((row) => row.provider)
+      .sort((a, b) => b.overdue - a.overdue || b.apps.length - a.apps.length);
+  }, [applications, data.providers, data.practices]);
 
   const requests = data.requests
     .filter((request) => request.status !== "received")
@@ -43,6 +60,7 @@ function FollowupsPage() {
       const provider = data.providers.find((item) => item.id === request.provider_id);
       if (filters.practice && provider?.practice_id !== filters.practice) return false;
       if (filters.rep && provider?.assigned_rep !== filters.rep) return false;
+      if (filters.provider && provider?.id !== filters.provider) return false;
       return true;
     })
     .sort((a, b) => String(a.next_follow_up_date || "9999").localeCompare(String(b.next_follow_up_date || "9999")));
@@ -63,7 +81,7 @@ function FollowupsPage() {
     <div className="animate-fade-rise">
       <PageHeader
         title="Follow-ups"
-        description="Payer calls and provider document chases, sorted by what is due next."
+        description="Grouped by provider. Open a provider to see their payer applications needing a call."
         actions={
           <ExportMenu
             filename="follow-ups"
@@ -89,53 +107,42 @@ function FollowupsPage() {
       </PageHeader>
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard label="Providers with follow-ups" value={grouped.length} hint="have open applications" />
         <KpiCard label="Applications tracked" value={applications.length} hint="submitted, in process or pending" />
         <KpiCard label="Overdue" value={overdue.length} tone="danger" icon={Clock} hint="past next follow-up" />
         <KpiCard label="Provider requests" value={requests.length} tone="warning" icon={Send} hint="documents outstanding" />
-        <KpiCard
-          label="Due this week"
-          value={applications.filter((app) => app.next_followup_date && app.next_followup_date <= new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)).length}
-          tone="info"
-          hint="next 7 days"
-        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <SectionCard className="lg:col-span-7" title="Payer applications" description="Log a follow-up from any row" noPadding>
-          {applications.length ? (
-            <ul className="divide-y divide-border">
-              {applications.map((app) => {
-                const provider = data.providers.find((item) => item.id === app.provider_id);
-                const late = app.next_followup_date && app.next_followup_date < todayISO();
-                return (
-                  <li key={app.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-foreground">
-                        {provider?.full_name} · {app.payer_name}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        last {formatDate(app.last_followup_date)} · next {formatDate(app.next_followup_date)}
-                        {late ? " · overdue" : ""} · {app.assigned_rep || "unassigned"}
-                      </p>
-                      {app.remarks ? <p className="mt-2 whitespace-pre-wrap break-words text-xs text-foreground"><span className="font-medium">Remarks: </span>{app.remarks}</p> : null}
-                      {app.followup_remarks ? <p className="mt-2 whitespace-pre-wrap break-words text-xs text-muted-foreground"><span className="font-medium">Follow-up history: </span>{app.followup_remarks}</p> : null}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={app.status} />
-                      <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => setSelected(app)}>
-                        Log follow-up
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+        <SectionCard
+          className="lg:col-span-8"
+          title="Follow-ups by provider"
+          description="Open a provider module to see their payer applications and log a follow-up"
+          noPadding
+        >
+          {grouped.length ? (
+            <div className="space-y-3 p-4">
+              {grouped.map((row) => (
+                <ProviderFollowupModule
+                  key={row.provider.id}
+                  provider={row.provider}
+                  practice={row.practice}
+                  applications={row.apps}
+                  onLog={(app) => setSelected(app)}
+                />
+              ))}
+            </div>
           ) : (
             <EmptyState title="Nothing to follow up" description="No submitted or in-process applications in this view." />
           )}
         </SectionCard>
 
-        <SectionCard className="lg:col-span-5" title="Provider document requests" description="Missing items waiting on the provider" noPadding>
+        <SectionCard
+          className="lg:col-span-4"
+          title="Provider document requests"
+          description="Missing items waiting on the provider"
+          noPadding
+        >
           {requests.length ? (
             <ul className="divide-y divide-border">
               {requests.map((request) => {
