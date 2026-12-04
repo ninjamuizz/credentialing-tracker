@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import SectionCard from "@/components/shared/SectionCard";
 import Timeline from "@/components/shared/Timeline";
+import ProviderSheetTable from "@/components/providers/ProviderSheetTable";
 import { useTracker } from "@/lib/TrackerContext";
 
 export const Route = createFileRoute("/_authed/providers/$providerId/timeline")({
@@ -60,8 +61,11 @@ function ProviderTimelineTab() {
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
 
   return (
-    <SectionCard title="Timeline" description="Requests, status changes, follow-ups and documents">
-      <Timeline items={events} emptyLabel="No activity recorded for this provider yet." />
-    </SectionCard>
+    <div className="space-y-4">
+      <SectionCard title="Timeline" description="Requests, status changes, follow-ups and documents">
+        <Timeline items={events} emptyLabel="No activity recorded for this provider yet." />
+      </SectionCard>
+      <ProviderSheetTable providerId={providerId} />
+    </div>
   );
 }

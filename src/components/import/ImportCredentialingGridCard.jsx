@@ -15,9 +15,7 @@ const FROM_FILE = "__fromfile__";
 
 const TEMPLATE_ROWS = [
   ["Payer", "Provider Name", "Status", "Submission Date", "Turnaround Time", "Remarks", "Follow-up Date & Remarks"],
-  ["Aetna", "Dr. Jamie Faraone", "Approved", "2026-09-21", "30", "Approved via portal", "10/15/2026 confirmed"],
-  ["Cigna", "Dr. Jamie Faraone", "In process", "2026-08-24", "60", "Submitted online", ""],
-  ["Molina Healthcare", "Dr. Jamie Faraone", "Panel Closed", "2026-08-24", "", "Panel is closed", ""],
+  ["", "", "", "", "", "", ""],
 ];
 
 export default function ImportCredentialingGridCard() {
@@ -58,7 +56,7 @@ export default function ImportCredentialingGridCard() {
   return (
     <SectionCard
       title="Import a credentialing status grid"
-      description="Upload the updated status Excel (Cred Updates, Panel Closed, Approved sheets) for one practice. Application statuses, follow-ups and approvals flow straight into the dashboard, provider pages, credentialing board and reports."
+      description="Upload one practice’s payer-by-payer sheet. Payer, Provider Name, Status, Submission Date, Turnaround Time, Remarks and Follow-up Date & Remarks synchronize to the actual provider applications. Summary totals alone cannot create payer records."
     >
       <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -69,7 +67,7 @@ export default function ImportCredentialingGridCard() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={FROM_FILE}>Use practice name from file</SelectItem>
+                <SelectItem value={FROM_FILE}>Match existing provider names</SelectItem>
                 {data.practices.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name}
@@ -78,8 +76,7 @@ export default function ImportCredentialingGridCard() {
               </SelectContent>
             </Select>
             <p className="mt-1 text-[10px] text-muted-foreground">
-              Pick the practice this grid belongs to, or leave it to read the name from the file (a new practice is
-              created if the name is new).
+              Select the practice, or match by existing provider names. A mismatched practice or ambiguous provider stops the import without changing records.
             </p>
           </div>
           <div>

@@ -24,10 +24,12 @@ function ProviderCredentialingTab() {
 
   const applications = data.applications.filter((app) => app.provider_id === providerId);
   const targets = data.targets.filter((target) => target.provider_id === providerId);
+  const provider = data.providers.find((item) => item.id === providerId);
   const current = selected ? applications.find((app) => app.id === selected.id) || selected : null;
 
   const columns = [
     { key: "payer", header: "Payer", render: (row) => <span className="text-[13px] font-medium">{row.payer_name}</span> },
+    { key: "provider", header: "Provider Name", render: () => provider?.full_name || "" },
     { key: "state", header: "State" },
     { key: "lob", header: "Line", render: (row) => row.line_of_business },
     { key: "status", header: "Status", render: (row) => <StatusBadge status={row.status} /> },
@@ -35,12 +37,12 @@ function ProviderCredentialingTab() {
     {
       key: "turnaround",
       header: "Turnaround",
-      render: (row) => (row.payer_stated_processing_days ? `${row.payer_stated_processing_days}d` : <span className="text-muted-foreground">—</span>),
+      render: (row) => row.turnaround_time || (row.payer_stated_processing_days ? `${row.payer_stated_processing_days}d` : <span className="text-muted-foreground">—</span>),
     },
     {
       key: "remarks",
       header: "Remarks",
-      render: (row) => (row.remarks ? <span className="line-clamp-2 max-w-[220px] text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">—</span>),
+      render: (row) => (row.remarks ? <span className="block min-w-48 whitespace-pre-wrap break-words text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">—</span>),
     },
     {
       key: "followup",
@@ -52,7 +54,7 @@ function ProviderCredentialingTab() {
         return (
           <div className="max-w-[240px]">
             {date ? <p className="text-[11px] font-medium text-foreground">{date}</p> : null}
-            {text ? <p className="line-clamp-2 text-[12px] text-muted-foreground">{text}</p> : null}
+            {text ? <p className="whitespace-pre-wrap break-words text-[12px] text-muted-foreground">{text}</p> : null}
           </div>
         );
       },
@@ -91,7 +93,7 @@ function ProviderCredentialingTab() {
       className: "text-right",
       render: (row) => (
         <Button variant="ghost" size="sm" className="text-xs" onClick={() => setSelected(row)}>
-          Open
+          Open / Assign
         </Button>
       ),
     },
@@ -128,7 +130,7 @@ function ProviderCredentialingTab() {
         />
       </SectionCard>
 
-      <SectionCard title="Insurances without an application" description="Taken from the provider's intake" noPadding>
+      <SectionCard title="Intake selections without an application" description="Previously entered selections, not additional payer-level records from the status sheet" noPadding>
         {unstarted.length ? (
           <ul className="divide-y divide-border">
             {unstarted.map((target) => {

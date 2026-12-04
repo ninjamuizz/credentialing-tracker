@@ -1,0 +1,119 @@
+{
+  "name": "ApplicationAssignment",
+  "type": "object",
+  "properties": {
+    "application_id": {
+      "type": "string"
+    },
+    "provider_id": {
+      "type": "string"
+    },
+    "provider_name": {
+      "type": "string"
+    },
+    "payer_name": {
+      "type": "string"
+    },
+    "assignee_name": {
+      "type": "string",
+      "enum": [
+        "Naba",
+        "Umair Kyani",
+        "Laraib Arshad"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink"
+      ]
+    },
+    "assignee_email": {
+      "type": "string",
+      "format": "email"
+    },
+    "assigned_by": {
+      "type": "string"
+    },
+    "assigned_by_email": {
+      "type": "string"
+    },
+    "assigned_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "assigned",
+        "done"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "assigned"
+    },
+    "instructions": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "proof_file_uri": {
+      "type": "string"
+    },
+    "proof_file_name": {
+      "type": "string"
+    },
+    "completion_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_by_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "application_id",
+    "provider_id",
+    "assignee_email",
+    "assignee_name",
+    "assigned_by_email",
+    "assigned_at",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
+        },
+        {
+          "data.assigned_by_email": "{{user.email}}"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

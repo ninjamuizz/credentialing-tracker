@@ -54,6 +54,24 @@ export function TrackerProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  useEffect(() => base44.entities.Notification.subscribe((event) => {
+    setData((current) => ({ ...current, notifications: event.type === "delete"
+      ? current.notifications.filter((note) => note.id !== event.id)
+      : [event.data, ...current.notifications.filter((note) => note.id !== event.id)] }));
+  }), []);
+
+  useEffect(() => {
+    let timer;
+    const unsubscribe = base44.entities.Application.subscribe((event) => {
+      setData((current) => ({ ...current, applications: event.type === "delete"
+        ? current.applications.filter((app) => app.id !== event.id)
+        : [event.data, ...current.applications.filter((app) => app.id !== event.id)] }));
+      clearTimeout(timer);
+      timer = setTimeout(() => setVersion((value) => value + 1), 1000);
+    });
+    return () => { clearTimeout(timer); unsubscribe(); };
+  }, []);
+
   const logAudit = useCallback(
     async (action, entity, entityId, summary) => {
       try {

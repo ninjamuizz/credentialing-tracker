@@ -37,7 +37,7 @@ function ProviderFollowupsTab() {
                     <p className="text-[13px] font-medium text-foreground">{app?.payer_name}</p>
                     <span className="text-[11px] text-muted-foreground">{formatDate(followup.date)}</span>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{followup.summary}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-xs text-muted-foreground">{followup.summary}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {followup.method?.replace(/_/g, " ")}
                     {followup.contact_person ? ` · ${followup.contact_person}` : ""}

@@ -113,15 +113,16 @@ export const importCredentialingGridFn = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      fileUrl: z.string().min(1),
-      practiceId: z.string().optional(),
+      fileUrl: z.string().min(1).max(2048),
+      practiceId: z.string().max(100).optional(),
     }),
   )
-  .handler(async ({ data, context }) =>
-    importCredentialingGrid({
+  .handler(async ({ data, context }) => {
+    if (context.user.role !== "admin") throw new Error("Only admins can import credentialing status sheets.");
+    return importCredentialingGrid({
       client: context.getBase44().asServiceRole,
       user: context.user,
       fileUrl: data.fileUrl,
       practiceId: data.practiceId,
-    }),
-  );
+    });
+  });

@@ -44,17 +44,19 @@
         "panel_closed",
         "approved",
         "denied",
-        "withdrawn"
+        "withdrawn",
+        "suspended"
       ],
       "enumColors": [
         "gray",
         "blue",
         "yellow",
-        "orange",
+        "yellow",
         "gray",
         "green",
         "red",
-        "gray"
+        "gray",
+        "purple"
       ],
       "default": "not_started"
     },
@@ -79,7 +81,7 @@
         "gray",
         "purple",
         "pink",
-        "orange"
+        "yellow"
       ],
       "default": "no"
     },
@@ -175,17 +177,39 @@
     "remarks": {
       "type": "string",
       "title": "Remarks",
-      "maxLength": 1000
+      "maxLength": 20000
     },
     "followup_remarks": {
       "type": "string",
       "title": "Follow-up date & remarks",
-      "maxLength": 1000
+      "maxLength": 20000
     },
     "description": {
       "type": "string",
       "title": "Description",
       "maxLength": 1000
+    },
+    "sheet_status": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "sheet_submission_date": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "turnaround_time": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "sheet_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_file_uri": {
+      "type": "string"
+    },
+    "source_row_key": {
+      "type": "string"
     }
   },
   "required": [

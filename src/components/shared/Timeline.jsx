@@ -28,7 +28,7 @@ export default function Timeline({ items = [], emptyLabel = "Nothing recorded ye
             <p className="text-[11px] text-muted-foreground">{formatDateTime(item.date)}</p>
           </div>
           {item.description ? (
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+            <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">{item.description}</p>
           ) : null}
           {item.meta ? <div className="mt-1.5">{item.meta}</div> : null}
         </li>

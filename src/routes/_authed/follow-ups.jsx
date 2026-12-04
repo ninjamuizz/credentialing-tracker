@@ -117,6 +117,8 @@ function FollowupsPage() {
                         last {formatDate(app.last_followup_date)} · next {formatDate(app.next_followup_date)}
                         {late ? " · overdue" : ""} · {app.assigned_rep || "unassigned"}
                       </p>
+                      {app.remarks ? <p className="mt-2 whitespace-pre-wrap break-words text-xs text-foreground"><span className="font-medium">Remarks: </span>{app.remarks}</p> : null}
+                      {app.followup_remarks ? <p className="mt-2 whitespace-pre-wrap break-words text-xs text-muted-foreground"><span className="font-medium">Follow-up history: </span>{app.followup_remarks}</p> : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={app.status} />

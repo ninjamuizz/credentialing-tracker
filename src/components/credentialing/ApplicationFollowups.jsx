@@ -144,7 +144,7 @@ export default function ApplicationFollowups({ application }) {
                 locked
               </span>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{followup.summary}</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-muted-foreground">{followup.summary}</p>
             <p className="mt-1 text-[11px] text-muted-foreground">
               {followup.contact_person ? `${followup.contact_person} · ` : ""}
               {followup.call_reference ? `Ref ${followup.call_reference} · ` : ""}

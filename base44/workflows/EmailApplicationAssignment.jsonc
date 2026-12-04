@@ -1,0 +1,46 @@
+{
+  "name": "Email Application Assignment",
+  "description": "Emails a registered app user when an administrator assigns an application.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "ApplicationAssignment",
+      "events": [
+        "create"
+      ]
+    },
+    "condition": "${ .trigger.data.status == \"assigned\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "email_application_assignment",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_assignment": {
+          "call": "send_email",
+          "with": {
+            "template_name": "ApplicationAssigned",
+            "to": "${ .trigger.data.assignee_email }",
+            "category": "transactional",
+            "description": "Names the assigned payer application, assigning person, time and instructions.",
+            "variables": {
+              "payer_name": "${ .trigger.data.payer_name }",
+              "assignee_name": "${ .trigger.data.assignee_name }",
+              "assigned_by": "${ .trigger.data.assigned_by }",
+              "assigned_at": "${ .trigger.data.assigned_at }",
+              "instructions": "${ .trigger.data.instructions }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email the assignee"
+          }
+        }
+      }
+    ]
+  }
+}

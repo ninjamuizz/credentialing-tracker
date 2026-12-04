@@ -34,6 +34,7 @@ export const NAV_GROUPS = [
       { label: "Readiness", to: "/readiness", icon: ClipboardCheck, roles: STAFF },
       { label: "Credentialing", to: "/credentialing", icon: FileCheck2, roles: STAFF },
       { label: "Follow-ups", to: "/follow-ups", icon: MessageSquare, roles: OPS },
+      { label: "Assigning", to: "/assigning", icon: ClipboardCheck, roles: OPS },
     ],
   },
   {

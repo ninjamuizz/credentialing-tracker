@@ -8,9 +8,10 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import PageSkeleton from "@/components/shared/PageSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import { useTracker } from "@/lib/TrackerContext";
-import { providerApplications, providerReadiness, formatDate } from "@/lib/tracker";
+import { providerReadiness, formatDate } from "@/lib/tracker";
 import { syncLinxmdProvider } from "@/lib/server-fns";
 import { cn } from "@/lib/utils";
+import useProviderSheet from "@/hooks/useProviderSheet";
 
 export const Route = createFileRoute("/_authed/providers/$providerId")({
   head: () => ({ meta: [{ title: "Provider · Credentialing Tracker" }] }),
@@ -31,39 +32,17 @@ function ProviderLayout() {
     [provider, data],
   );
 
-  const portfolio = useMemo(() => {
-    const real = providerApplications(providerId, data);
-    if (real.length) {
-      const c = {};
-      real.forEach((app) => (c[app.status] = (c[app.status] || 0) + 1));
-      return {
-        total: real.length,
-        approved: c.approved || 0,
-        pending: c.pending || 0,
-        submitted: c.submitted || 0,
-        rejected: c.denied || 0,
-        suspended: c.suspended || 0,
-      };
-    }
-    const total = Number(provider?.app_total || 0);
-    if (
-      !total &&
-      !provider?.app_approved &&
-      !provider?.app_pending &&
-      !provider?.app_submitted &&
-      !provider?.app_rejected &&
-      !provider?.app_suspended
-    )
-      return null;
-    return {
-      total,
-      approved: Number(provider?.app_approved || 0),
-      pending: Number(provider?.app_pending || 0),
-      submitted: Number(provider?.app_submitted || 0),
-      rejected: Number(provider?.app_rejected || 0),
-      suspended: Number(provider?.app_suspended || 0),
-    };
-  }, [provider, providerId, data]);
+  const sheet = useProviderSheet(providerId);
+  const sheetInfo = sheet.data?.pages[0];
+  const portfolio = sheetInfo ? {
+    total: sheetInfo.total,
+    approved: sheetInfo.counts.approved || 0,
+    pending: sheetInfo.counts.pending || 0,
+    submitted: sheetInfo.counts.submitted || 0,
+    rejected: sheetInfo.counts.denied || 0,
+    suspended: sheetInfo.counts.suspended || 0,
+    in_process: sheetInfo.counts.in_process || 0,
+  } : null;
 
   if (data.loading) return <PageSkeleton rows={5} />;
   if (!provider) {
@@ -88,6 +67,7 @@ function ProviderLayout() {
     { label: "Documents", to: `${base}/documents` },
     { label: "Follow-ups", to: `${base}/followups` },
     { label: "Timeline", to: `${base}/timeline` },
+    { label: "Remarks", to: `${base}/remarks` },
   ];
 
   const linxmdUrl = provider.linxmd_profile_url || data.settings?.linxmd_base_url || "https://mylinxmd.com";
@@ -156,7 +136,9 @@ function ProviderLayout() {
               </div>
               {portfolio ? (
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-                  <span className="font-medium text-foreground">{portfolio.total} applications</span>
+                  <span className="font-medium text-foreground">{portfolio.total} payer-level applications</span>
+                  <span className="text-muted-foreground">Summary reports {sheetInfo.reported}</span>
+                  <span className="text-muted-foreground">{portfolio.in_process} in process</span>
                   <span className="text-emerald-600">{portfolio.approved} approved</span>
                   <span className="text-orange-600">{portfolio.pending} pending</span>
                   <span className="text-blue-600">{portfolio.submitted} submitted</span>

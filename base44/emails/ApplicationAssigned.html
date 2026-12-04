@@ -1,0 +1,37 @@
+<mjml>
+  <mj-head>
+    <mj-title>Application assigned: {{payer_name}}</mj-title>
+    <mj-preview>{{assigned_by}} assigned an application to you in Credentialing Tracker.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-column padding="0" />
+      <mj-text color="#111827" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#dc2828" color="#ffffff" border-radius="6px" font-weight="700" inner-padding="14px 28px" align="left" />
+      <mj-image padding="0" />
+      <mj-class name="heading" font-weight="700" />
+      <mj-class name="muted" color="#dc2828" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#ffffff" width="600px">
+    <mj-wrapper padding="28px 12px">
+      <mj-section background-color="#dc2828" padding="22px 36px" border-radius="6px 6px 0 0"><mj-column>
+        <mj-image src="https://media.base44.com/images/public/6b08a647e7e9b9995cf98a65/b312247e924e71c6b63091be1387d67f_logo.png" width="36px" alt="Credentialing Tracker" align="center" padding="0 0 10px" />
+        <mj-text color="#ffffff" align="center" font-weight="700">Credentialing Tracker</mj-text>
+      </mj-column></mj-section>
+      <mj-section background-color="#dc2828" padding="40px 36px"><mj-column>
+        <mj-text mj-class="heading" color="#ffffff" font-size="32px" line-height="1.15" padding="0 0 12px">You have a new assignment</mj-text>
+        <mj-text color="#ffffff" padding="0 0 24px">{{assigned_by}} assigned {{payer_name}} to you.</mj-text>
+        <mj-button href="https://ubiquitous-verify-path-pro.base44.app/assigning" background-color="#ffffff" color="#dc2828">Open my assignment</mj-button>
+      </mj-column></mj-section>
+      <mj-section padding="36px 36px 16px"><mj-column><mj-text>Hello {{assignee_name}}. Review the application instructions, then mark the assignment done with screenshot proof after completing the work.</mj-text></mj-column></mj-section>
+      <mj-section padding="16px 28px 12px">
+        <mj-column padding="0 8px 16px"><mj-text mj-class="heading" padding="16px 0 8px">Assigned by</mj-text><mj-text mj-class="muted">{{assigned_by}}</mj-text></mj-column>
+        <mj-column padding="0 8px 16px"><mj-text mj-class="heading" padding="16px 0 8px">Assigned on</mj-text><mj-text mj-class="muted">{{assigned_at}}</mj-text></mj-column>
+      </mj-section>
+      <mj-section padding="20px 36px 36px"><mj-column><mj-text mj-class="heading" padding="0 0 8px">Instructions</mj-text><mj-text>{{instructions}}</mj-text></mj-column></mj-section>
+      <mj-section background-color="#dc2828" padding="32px 36px"><mj-column><mj-button href="https://ubiquitous-verify-path-pro.base44.app/assigning" background-color="#ffffff" color="#dc2828">View assigning</mj-button></mj-column></mj-section>
+      <mj-section background-color="#dc2828" padding="20px 36px 30px" border-radius="0 0 6px 6px"><mj-column><mj-text color="#ffffff" font-size="12px">This is a work assignment notice from Credentialing Tracker. Completing an assignment does not change the payer’s approval status.</mj-text></mj-column></mj-section>
+    </mj-wrapper>
+  </mj-body>
+</mjml>

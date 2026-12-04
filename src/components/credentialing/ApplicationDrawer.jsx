@@ -12,6 +12,7 @@ import FileUpload from "@/components/shared/FileUpload";
 import Timeline from "@/components/shared/Timeline";
 import ApplicationAttachments from "@/components/credentialing/ApplicationAttachments";
 import ApplicationFollowups from "@/components/credentialing/ApplicationFollowups";
+import ApplicationAssigning from "@/components/assigning/ApplicationAssigning";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
 import { MEDICARE_FIRST_OPTIONS, PENDING_REASONS } from "@/lib/constants";
@@ -34,6 +35,7 @@ const STATUS_OPTIONS = [
   { value: "approved", label: "Approved" },
   { value: "denied", label: "Denied" },
   { value: "withdrawn", label: "Withdrawn" },
+  { value: "suspended", label: "Suspended" },
 ];
 
 const EMPTY_FORM = {
@@ -201,6 +203,12 @@ export default function ApplicationDrawer({ application, open, onOpenChange }) {
         </div>
 
         <div className="space-y-5 px-5 py-4">
+          <ApplicationAssigning applicationId={application.id} />
+          <section className="space-y-2 rounded-lg border border-border p-4">
+            <h3 className="text-sm font-semibold">Sheet remarks & follow-up history</h3>
+            <p className="whitespace-pre-wrap break-words text-xs">{application.remarks || "No remarks provided."}</p>
+            <p className="whitespace-pre-wrap break-words text-xs">{application.followup_remarks || "No follow-up remarks provided."}</p>
+          </section>
           {block ? (
             <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

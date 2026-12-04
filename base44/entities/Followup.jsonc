@@ -44,7 +44,8 @@
     },
     "summary": {
       "type": "string",
-      "title": "Summary"
+      "title": "Summary",
+      "maxLength": 20000
     },
     "outcome": {
       "type": "string",
@@ -59,7 +60,7 @@
       "enumColors": [
         "gray",
         "blue",
-        "orange",
+        "yellow",
         "green",
         "red"
       ]
@@ -71,6 +72,15 @@
     "author": {
       "type": "string",
       "title": "Recorded by"
+    },
+    "source_key": {
+      "type": "string",
+      "title": "Sheet event key"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description",
+      "maxLength": 1000
     }
   },
   "required": [
