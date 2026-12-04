@@ -1,7 +1,14 @@
 export const sheetKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 export const providerKey = (value) => sheetKey(String(value || "").replace(/^dr\.?\s+/i, "").replace(/,?\s+(MD|DO|FNP|NP|PA-C)$/i, ""));
 export const sheetText = (value) => String(value ?? "").trim();
-export const GRID_SCHEMA = { type: "object", properties: Object.fromEntries(["payer", "provider_name", "status", "submission_date", "turnaround_time", "remarks", "followup_date_remarks", "state", "next_followup_date"].map((key) => [key, { type: "string" }])) };
+export const GRID_SCHEMA = {
+  type: "object", required: ["rows"], properties: {
+    rows: { type: "array", minItems: 1, maxItems: 500, items: {
+      type: "object", required: ["payer", "provider_name", "status"],
+      properties: Object.fromEntries(["payer", "provider_name", "status", "submission_date", "turnaround_time", "remarks", "followup_date_remarks", "state", "next_followup_date"].map((key) => [key, { type: "string" }])),
+    } },
+  },
+};
 export function sheetStatus(value) {
   const text = sheetText(value).toLowerCase().replace(/[_-]/g, " ");
   if (!text || /not started|to do|^new$/.test(text)) return "not_started";

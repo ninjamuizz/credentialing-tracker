@@ -1,12 +1,10 @@
-import { GRID_SCHEMA, providerKey, sheetKey, sheetText, sheetStatus, sheetDate, sheetLine, sheetEvents } from "@/lib/credentialing-sheet";
+import { providerKey, sheetKey, sheetText, sheetStatus, sheetDate, sheetLine, sheetEvents } from "@/lib/credentialing-sheet";
 import { syncSheetFollowups } from "@/lib/sheet-followups.server";
+import { readCredentialingRows } from "@/lib/credentialing-file.server";
 
 export async function importCredentialingGrid({ client, user, fileUrl, practiceId }) {
   const fail = (error) => ({ ok: false, error, changes: [] });
-  const extracted = await client.integrations.Core.ExtractDataFromUploadedFile({ file_url: fileUrl, json_schema: GRID_SCHEMA });
-  if (extracted.status !== "success") return fail(extracted.details || "The sheet could not be read.");
-  const output = extracted.output;
-  const rows = Array.isArray(output) ? output : output?.rows || (output?.payer ? [output] : []);
+  const rows = await readCredentialingRows(client, fileUrl);
   if (!rows.length || rows.length > 500) return fail("Upload a payer-level sheet with 1 to 500 rows, not summary counts.");
   const invalid = rows.findIndex((row) => !sheetText(row.provider_name) || !sheetText(row.payer) || sheetStatus(row.status) === null || sheetText(row.remarks).length > 20000 || sheetText(row.followup_date_remarks).length > 20000);
   if (invalid >= 0) return fail(`Row ${invalid + 1} needs a provider, payer, recognized status and remarks under 20,000 characters. Nothing was imported.`);
