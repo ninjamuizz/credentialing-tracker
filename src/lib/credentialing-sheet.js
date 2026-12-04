@@ -1,5 +1,5 @@
 export const sheetKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-export const providerKey = (value) => sheetKey(String(value || "").replace(/^dr\.?\s+/i, "").replace(/,?\s+(MD|DO|FNP|NP|PA-C)$/i, ""));
+export const providerKey = (value) => sheetKey(String(value || "").replace(/^dr\.?\s+/i, "").replace(/,.*$/, "").replace(/\s+(MD|DO|FNP|NP|PA-C|PMHNP|PMHNP-BC|DNP|LCSW|LPC|PhD|PsyD)$/i, ""));
 export const sheetText = (value) => String(value ?? "").trim();
 export const GRID_SCHEMA = {
   type: "object", required: ["rows"], properties: {
