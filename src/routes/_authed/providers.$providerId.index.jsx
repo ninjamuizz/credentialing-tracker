@@ -8,6 +8,7 @@ import { useTracker } from "@/lib/TrackerContext";
 import { formatDate, providerReadiness } from "@/lib/tracker";
 import ProviderInsurances from "@/components/providers/ProviderInsurances";
 import ProviderSheetTable from "@/components/providers/ProviderSheetTable";
+import EditProviderDialog from "@/components/providers/EditProviderDialog";
 
 export const Route = createFileRoute("/_authed/providers/$providerId/")({
   head: () => ({ meta: [{ title: "Provider overview · Credentialing Tracker" }] }),
@@ -37,7 +38,11 @@ function ProviderOverview() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      <SectionCard className="lg:col-span-4" title="Provider details">
+      <SectionCard
+        className="lg:col-span-4"
+        title="Provider details"
+        action={<EditProviderDialog provider={provider} practice={practice} />}
+      >
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {details.map((row) => (
             <div key={row.label}>
