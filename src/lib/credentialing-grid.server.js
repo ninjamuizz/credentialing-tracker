@@ -6,8 +6,8 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
   const fail = (error) => ({ ok: false, error, changes: [] });
   const rows = await readCredentialingRows(client, fileUrl);
   if (!rows.length || rows.length > 500) return fail("Upload a payer-level sheet with 1 to 500 rows, not summary counts.");
-  const invalid = rows.findIndex((row) => !sheetText(row.provider_name) || !sheetText(row.payer) || sheetStatus(row.status) === null || sheetText(row.remarks).length > 20000 || sheetText(row.followup_date_remarks).length > 20000);
-  if (invalid >= 0) return fail(`Row ${invalid + 1} needs a provider, payer, recognized status and remarks under 20,000 characters. Nothing was imported.`);
+  const invalid = rows.findIndex((row) => !sheetText(row.provider_name) || !sheetText(row.payer) || sheetText(row.remarks).length > 20000 || sheetText(row.followup_date_remarks).length > 20000);
+  if (invalid >= 0) return fail(`Row ${invalid + 1} needs a provider, payer and remarks under 20,000 characters. Nothing was imported.`);
   const providerPage = await client.entities.Provider.list({ limit: 500 });
   const providers = providerPage.items;
   if (providerPage.has_more) return fail("Select an existing practice and narrow the provider sheet before importing.");

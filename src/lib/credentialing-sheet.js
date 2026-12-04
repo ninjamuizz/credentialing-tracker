@@ -18,10 +18,10 @@ export function sheetStatus(value) {
   if (/denied|declined|reject/.test(text)) return "denied";
   if (/withdraw/.test(text)) return "withdrawn";
   if (/^inn$|approved|in network|complete/.test(text) && !/incomplete|not approved/.test(text)) return "approved";
-  if (/pending/.test(text)) return "pending";
+  if (/pending|requested|awaiting|waiting/.test(text)) return "pending";
   if (/in process|processing|under review/.test(text)) return "in_process";
   if (/submitted/.test(text)) return "submitted";
-  return null;
+  return "pending";
 }
 export function sheetDate(value) {
   const text = sheetText(value);
