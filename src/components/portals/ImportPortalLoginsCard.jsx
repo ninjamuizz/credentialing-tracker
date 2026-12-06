@@ -6,6 +6,7 @@ import SectionCard from "@/components/shared/SectionCard";
 import FileUpload from "@/components/shared/FileUpload";
 import { Button } from "@/components/ui/button";
 import { importPortalLoginsFn } from "@/lib/server-fns";
+import { getVaultKey } from "@/lib/vault-key";
 
 export default function ImportPortalLoginsCard({ onImported }) {
   const run = useServerFn(importPortalLoginsFn);
@@ -17,7 +18,7 @@ export default function ImportPortalLoginsCard({ onImported }) {
     setBusy(true);
     setReport(null);
     try {
-      const result = await run({ data: { fileUrl: file.file_url } });
+      const result = await run({ data: { fileUrl: file.file_url, vaultKey: getVaultKey() } });
       setReport(result);
       if (!result.ok) return toast.error(result.error);
       toast.success(`Portal logins imported: ${result.counts.created} added, ${result.counts.updated} updated.`);

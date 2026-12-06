@@ -5,6 +5,7 @@ import IntegrationsPanel from "@/components/settings/IntegrationsPanel";
 import AutomationPanel from "@/components/settings/AutomationPanel";
 import TeamPanel from "@/components/settings/TeamPanel";
 import VaultPanel from "@/components/settings/VaultPanel";
+import VaultKeyGate from "@/components/portals/VaultKeyGate";
 import { useTracker } from "@/lib/TrackerContext";
 
 export const Route = createFileRoute("/_authed/settings")({
@@ -33,7 +34,9 @@ function SettingsPage() {
       <IntegrationsPanel />
       <AutomationPanel />
       <TeamPanel />
-      <VaultPanel />
+      <VaultKeyGate>
+        <VaultPanel />
+      </VaultKeyGate>
     </div>
   );
 }

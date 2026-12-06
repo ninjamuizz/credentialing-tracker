@@ -15,7 +15,6 @@ const ENTITY_MAP = {
   attachments: "ApplicationAttachment",
   statusHistory: "StatusHistory",
   notifications: "Notification",
-  auditLogs: "AuditLog",
   settingsList: "AppSettings",
 };
 

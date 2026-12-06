@@ -1,6 +1,6 @@
 {
   "name": "AuditLog",
-  "description": "Every change made in the tracker, with who made it.",
+  "description": "Every change, page opened and portal access in the tracker, with who did it.",
   "type": "object",
   "properties": {
     "actor": {
@@ -22,7 +22,9 @@
         "import",
         "sync",
         "request",
-        "reveal"
+        "reveal",
+        "view",
+        "unlock"
       ],
       "enumColors": [
         "green",
@@ -32,7 +34,9 @@
         "yellow",
         "pink",
         "orange",
-        "gray"
+        "gray",
+        "gray",
+        "yellow"
       ]
     },
     "entity": {

@@ -19,7 +19,14 @@
         "gray",
         "yellow"
       ],
-      "description": "Working role inside the tracker. Screens and permissions use this; the platform role stays admin/user."
+      "description": "Working role inside the tracker. Screens and permissions use this; the platform role stays admin/user.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "practice_id": {
       "type": "string",

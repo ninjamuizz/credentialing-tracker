@@ -10,13 +10,14 @@ export const ROLE_LABEL = {
 
 /**
  * Resolves the working role for the signed-in user.
- * Platform role stays admin/user; the credentialing role lives on `app_role`.
+ * Platform admins are admins; managers carry app_role "manager"; everyone else is a rep (worker).
  */
 export function useAppRole() {
   const { user } = useAuth();
   if (!user) return "viewer";
-  if (user.app_role && user.app_role !== "admin") return user.app_role;
-  return user.role === "admin" ? "admin" : "rep";
+  if (user.role === "admin") return "admin";
+  if (user.app_role === "manager" || user.app_role === "admin") return "manager";
+  return user.app_role === "viewer" || user.app_role === "client" ? user.app_role : "rep";
 }
 
 export function useIsManager() {

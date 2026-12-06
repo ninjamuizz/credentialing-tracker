@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { listPortalSecretsFn, revealPortalSecretFn, savePortalSecretFn } from "@/lib/server-fns";
+import { getVaultKey } from "@/lib/vault-key";
 import { useTracker } from "@/lib/TrackerContext";
 
 const EMPTY = { portal: "", username: "", secret: "", notes: "", practiceId: "" };
@@ -25,7 +26,7 @@ export default function VaultPanel() {
 
   const load = useCallback(async () => {
     try {
-      const result = await listFn({});
+      const result = await listFn({ data: { vaultKey: getVaultKey() } });
       if (result.ok) {
         setItems(result.items);
         setError("");
@@ -47,7 +48,7 @@ export default function VaultPanel() {
       return;
     }
     setBusy(true);
-    const result = await saveFn({ data: form });
+    const result = await saveFn({ data: { ...form, vaultKey: getVaultKey() } });
     setBusy(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -59,7 +60,7 @@ export default function VaultPanel() {
   };
 
   const reveal = async (item) => {
-    const result = await revealFn({ data: { id: item.id } });
+    const result = await revealFn({ data: { id: item.id, vaultKey: getVaultKey() } });
     if (!result.ok) {
       toast.error(result.error);
       return;
@@ -70,7 +71,7 @@ export default function VaultPanel() {
   return (
     <SectionCard
       title="Portal logins"
-      description="Encrypted at rest. Only managers can reveal a password, and every reveal is written to the audit log."
+      description="Encrypted at rest. Anyone with the portal vault key can reveal a password, and every reveal is written to the activity log."
     >
       {error ? (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Copy, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { revealPortalSecretFn } from "@/lib/server-fns";
+import { getVaultKey } from "@/lib/vault-key";
 
 export default function PortalLoginRow({ login }) {
   const reveal = useServerFn(revealPortalSecretFn);
@@ -11,7 +12,7 @@ export default function PortalLoginRow({ login }) {
 
   const toggle = async () => {
     if (secret) return setSecret("");
-    const result = await reveal({ data: { id: login.id } });
+    const result = await reveal({ data: { id: login.id, vaultKey: getVaultKey() } });
     if (!result.ok) return toast.error(result.error);
     setSecret(result.secret);
   };

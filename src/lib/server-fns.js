@@ -11,6 +11,7 @@ import {
   runAutomations,
   savePortalSecret,
   syncProvider,
+  verifyVaultKey,
 } from "@/lib/tracker.server";
 import { importPortalLogins } from "@/lib/portal-import.server";
 
@@ -51,23 +52,32 @@ export const savePortalSecretFn = createServerFn({ method: "POST" })
       username: z.string().min(1).max(200),
       secret: z.string().min(1).max(500),
       notes: z.string().max(1000).optional(),
+      vaultKey: z.string().max(500),
     }),
   )
   .handler(async ({ data, context }) =>
     savePortalSecret({ client: context.getBase44().asServiceRole, user: context.user, payload: data }),
   );
 
+export const verifyVaultKeyFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ vaultKey: z.string().min(1).max(500) }))
+  .handler(async ({ data, context }) =>
+    verifyVaultKey({ client: context.getBase44().asServiceRole, user: context.user, vaultKey: data.vaultKey }),
+  );
+
 export const listPortalSecretsFn = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .handler(async ({ context }) =>
-    listPortalSecrets({ client: context.getBase44().asServiceRole, user: context.user }),
+  .validator(z.object({ vaultKey: z.string().max(500) }))
+  .handler(async ({ data, context }) =>
+    listPortalSecrets({ client: context.getBase44().asServiceRole, vaultKey: data.vaultKey }),
   );
 
 export const revealPortalSecretFn = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ id: z.string().min(1) }))
+  .validator(z.object({ id: z.string().min(1).max(100), vaultKey: z.string().max(500) }))
   .handler(async ({ data, context }) =>
-    revealPortalSecret({ client: context.getBase44().asServiceRole, user: context.user, id: data.id }),
+    revealPortalSecret({ client: context.getBase44().asServiceRole, user: context.user, id: data.id, vaultKey: data.vaultKey }),
   );
 
 export const importProvidersCsvFn = createServerFn({ method: "POST" })
@@ -112,9 +122,9 @@ export const importProvidersPdfFn = createServerFn({ method: "POST" })
 
 export const importPortalLoginsFn = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ fileUrl: z.string().min(1).max(2048) }))
+  .validator(z.object({ fileUrl: z.string().min(1).max(2048), vaultKey: z.string().max(500) }))
   .handler(async ({ data, context }) =>
-    importPortalLogins({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
+    importPortalLogins({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl, vaultKey: data.vaultKey }),
   );
 
 export const importCredentialingGridFn = createServerFn({ method: "POST" })
@@ -126,7 +136,6 @@ export const importCredentialingGridFn = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    if (context.user.role !== "admin") throw new Error("Only admins can import credentialing status sheets.");
     return importCredentialingGrid({
       client: context.getBase44().asServiceRole,
       user: context.user,

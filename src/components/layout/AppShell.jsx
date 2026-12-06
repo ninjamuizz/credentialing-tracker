@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import GlobalSearch from "@/components/layout/GlobalSearch";
 import { useTracker } from "@/lib/TrackerContext";
+import usePageViewLog from "@/hooks/usePageViewLog";
 
 function BrandMark() {
   return (
@@ -92,6 +93,7 @@ export default function AppShell({ children }) {
     setCollapsed(!collapsed);
   };
   const { notifications, providers, practices, payers, applications } = useTracker();
+  usePageViewLog();
   const notificationCount = notifications.filter((note) => !note.cleared).length;
 
   const searchRecords = useMemo(() => {

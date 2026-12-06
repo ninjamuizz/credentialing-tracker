@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 
 const ALL = ["admin", "manager", "rep", "viewer", "client"];
-const STAFF = ["admin", "manager", "rep", "viewer"];
-const OPS = ["admin", "manager", "rep"];
+const STAFF = ALL;
+const OPS = ALL;
 const LEADS = ["admin", "manager"];
 
 export const NAV_GROUPS = [
@@ -40,18 +40,18 @@ export const NAV_GROUPS = [
   {
     label: "Insights",
     items: [
-      { label: "Reports", to: "/reports", icon: BarChart3, roles: ["admin", "manager", "viewer"] },
-      { label: "Audit log", to: "/audit-log", icon: ScrollText, roles: LEADS },
+      { label: "Reports", to: "/reports", icon: BarChart3, roles: ALL },
+      { label: "Activity log", to: "/audit-log", icon: ScrollText, roles: LEADS },
     ],
   },
   {
     label: "Account",
     items: [
       { label: "Notifications", to: "/notifications", icon: Bell, roles: ALL },
-      { label: "Import", to: "/import", icon: Upload, roles: LEADS },
-      { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: LEADS },
-      { label: "Portal logins", to: "/portal-logins", icon: KeyRound, roles: LEADS },
-      { label: "Settings", to: "/settings", icon: Settings, roles: LEADS },
+      { label: "Import", to: "/import", icon: Upload, roles: ALL },
+      { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: ALL },
+      { label: "Portal logins", to: "/portal-logins", icon: KeyRound, roles: ALL },
+      { label: "Settings", to: "/settings", icon: Settings, roles: ALL },
     ],
   },
 ];

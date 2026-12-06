@@ -7,6 +7,8 @@ import DataTable from "@/components/shared/DataTable";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
+import { useServerFn } from "@tanstack/react-start";
+import { setTeamRole } from "@/lib/team-fns";
 
 const ROLES = [
   { value: "admin", label: "Admin" },
@@ -41,9 +43,10 @@ export default function TeamPanel() {
     };
   }, []);
 
+  const setRole = useServerFn(setTeamRole);
   const changeRole = async (user, appRole) => {
     try {
-      await base44.entities.User.update(user.id, { app_role: appRole });
+      await setRole({ data: { userId: user.id, appRole } });
       setUsers((current) => current.map((item) => (item.id === user.id ? { ...item, app_role: appRole } : item)));
       toast.success(`${user.full_name || user.email} is now ${appRole}.`);
     } catch {

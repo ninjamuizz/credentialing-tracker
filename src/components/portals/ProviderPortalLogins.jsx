@@ -6,10 +6,11 @@ import EmptyState from "@/components/shared/EmptyState";
 import PortalLoginRow from "@/components/portals/PortalLoginRow";
 import ImportPortalLoginsCard from "@/components/portals/ImportPortalLoginsCard";
 import { listPortalSecretsFn } from "@/lib/server-fns";
+import { getVaultKey } from "@/lib/vault-key";
 
 export default function ProviderPortalLogins({ providerId }) {
   const list = useServerFn(listPortalSecretsFn);
-  const query = useQuery({ queryKey: ["portal-logins"], queryFn: () => list({}) });
+  const query = useQuery({ queryKey: ["portal-logins"], queryFn: () => list({ data: { vaultKey: getVaultKey() } }) });
   const result = query.data;
   const logins = (result?.items || []).filter((item) => item.provider_id === providerId);
 

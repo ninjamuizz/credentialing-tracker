@@ -459,6 +459,31 @@ async function vaultKey() {
   return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
+/** Anyone who knows the portal vault key may use the portals. Returns an error message or null. */
+export async function checkVaultAccess(input) {
+  const raw = secrets.get("PORTAL_VAULT_KEY");
+  if (!raw) return "Portal vault key is not configured yet (PORTAL_VAULT_KEY).";
+  if (!input) return "Enter the portal vault key first.";
+  const [a, b] = await Promise.all(
+    [raw, input].map(async (value) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))),
+  );
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+  return diff === 0 ? null : "That portal vault key is not correct.";
+}
+
+export async function verifyVaultKey({ client, user, vaultKey: input }) {
+  const error = await checkVaultAccess(input);
+  await client.entities.AuditLog.create({
+    actor: user.full_name || user.email,
+    actor_email: user.email,
+    action: "unlock",
+    entity: "PortalCredential",
+    summary: error ? "Entered a wrong portal vault key" : "Unlocked the portal vault",
+  });
+  return error ? { ok: false, error } : { ok: true };
+}
+
 const toBase64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
 const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
@@ -471,9 +496,8 @@ export async function encryptPortalSecret(text) {
 }
 
 export async function savePortalSecret({ client, user, payload }) {
-  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
-    return { ok: false, error: "Only managers can store portal logins." };
-  }
+  const denied = await checkVaultAccess(payload.vaultKey);
+  if (denied) return { ok: false, error: denied };
   const key = await vaultKey();
   if (!key) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -506,10 +530,9 @@ export async function savePortalSecret({ client, user, payload }) {
   return { ok: true };
 }
 
-export async function listPortalSecrets({ client, user }) {
-  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
-    return { ok: false, error: "Only managers can see portal logins.", items: [] };
-  }
+export async function listPortalSecrets({ client, vaultKey: input }) {
+  const denied = await checkVaultAccess(input);
+  if (denied) return { ok: false, error: denied, items: [] };
   const items = await list(client, "PortalCredential");
   return {
     ok: true,
@@ -529,10 +552,9 @@ export async function listPortalSecrets({ client, user }) {
   };
 }
 
-export async function revealPortalSecret({ client, user, id }) {
-  if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
-    return { ok: false, error: "Only managers can reveal portal logins." };
-  }
+export async function revealPortalSecret({ client, user, id, vaultKey: input }) {
+  const denied = await checkVaultAccess(input);
+  if (denied) return { ok: false, error: denied };
   const key = await vaultKey();
   if (!key) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
   const record = await client.entities.PortalCredential.get(id);

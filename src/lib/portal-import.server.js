@@ -1,7 +1,7 @@
 import { xlsxGrids } from "@/lib/xlsx-grid.server";
 import { readWorkbookBytes } from "@/lib/credentialing-file.server";
 import { providerKey, sheetKey, sheetText } from "@/lib/credentialing-sheet";
-import { encryptPortalSecret } from "@/lib/tracker.server";
+import { checkVaultAccess, encryptPortalSecret } from "@/lib/tracker.server";
 import { portalLink } from "@/lib/portal-links";
 
 const blank = (value) => !sheetText(value) || /^n\/?a$/i.test(sheetText(value));
@@ -39,8 +39,9 @@ function readLoginRows(bytes) {
   throw new Error("No sheet with Username / Password columns was found.");
 }
 
-export async function importPortalLogins({ client, user, fileUrl }) {
-  if (!(user.role === "admin" || user.app_role === "manager")) return { ok: false, error: "Only managers can import portal logins." };
+export async function importPortalLogins({ client, user, fileUrl, vaultKey }) {
+  const denied = await checkVaultAccess(vaultKey);
+  if (denied) return { ok: false, error: denied };
   if (!(await encryptPortalSecret("check"))) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
   const rows = readLoginRows(await readWorkbookBytes(client, fileUrl));
   const [providerPage, practicePage, existingPage] = await Promise.all([
