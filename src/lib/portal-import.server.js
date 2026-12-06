@@ -15,6 +15,13 @@ function findProvider(providers, name) {
   return partial.length === 1 ? partial[0] : null;
 }
 
+function onlyProviderOfPractice(practices, providers, groupName) {
+  const practice = practices.filter((item) => sheetKey(item.name) === sheetKey(groupName));
+  if (practice.length !== 1) return null;
+  const staff = providers.filter((item) => item.practice_id === practice[0].id);
+  return staff.length === 1 ? staff[0] : null;
+}
+
 function readLoginRows(bytes) {
   for (const { rows } of xlsxGrids(bytes.buffer)) {
     const header = rows.findIndex((row, index) => index < 10 && row.some((cell) => sheetKey(cell) === "username"));
@@ -43,10 +50,11 @@ export async function importPortalLogins({ client, user, fileUrl }) {
   const counts = { created: 0, updated: 0 }, unmatched = [];
   for (const row of rows) {
     if (!row.logins.length) continue;
-    const provider = findProvider(providers, row.group) || findProvider(providers, row.provider);
+    const direct = findProvider(providers, row.group) || findProvider(providers, row.provider);
+    const provider = direct || onlyProviderOfPractice(practices, providers, row.group);
     if (!provider) { unmatched.push([row.group, row.provider].filter(Boolean).join(" / ")); continue; }
     const practice = practices.find((item) => item.id === provider.practice_id);
-    const label = row.group.match(/\(([A-Z]{2})\)\s*$/)?.[1] || "";
+    const label = row.group.match(/\(([A-Z]{2})\)\s*$/)?.[1] || (direct ? "" : row.provider);
     const state = label || practice?.state || provider.states?.[0] || "";
     for (const login of row.logins) {
       const secret = blank(login.password) ? {} : await encryptPortalSecret(login.password);
