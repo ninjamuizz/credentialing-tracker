@@ -19,8 +19,9 @@ import Filters from "@/components/shared/Filters";
 import PageSkeleton from "@/components/shared/PageSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import DonutChart from "@/components/charts/DonutChart";
-import BarChartCard from "@/components/charts/BarChartCard";
-import TrendChart from "@/components/charts/TrendChart";
+import JourneySection from "@/components/dashboard/JourneySection";
+import { PracticeChartCard, PracticeTableCard, usePracticeRows } from "@/components/dashboard/PracticeSection";
+import { FixPriorityCard, PayerCard } from "@/components/dashboard/PayerFixSection";
 import { Button } from "@/components/ui/button";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
@@ -33,8 +34,6 @@ import {
   formatDate,
   matchesFilters,
   missingByCategory,
-  monthlySeries,
-  payerTurnaround,
   portfolioStatusMix,
   portfolioTotals,
   providerReadiness,
@@ -173,39 +172,7 @@ function DashboardPage() {
     (app) => app.status === "pending" && app.needs_medicare_first && app.needs_medicare_first !== "no",
   );
 
-  const pendingReasons = useMemo(() => {
-    const countsByReason = {};
-    scopedApps
-      .filter((app) => app.status === "pending" && app.pending_reason)
-      .forEach((app) => {
-        countsByReason[app.pending_reason] = (countsByReason[app.pending_reason] || 0) + 1;
-      });
-    return Object.entries(countsByReason)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 5);
-  }, [scopedApps]);
-
-  const byState = useMemo(() => {
-    const map = {};
-    scopedApps.forEach((app) => {
-      if (!app.state) return;
-      map[app.state] = (map[app.state] || 0) + 1;
-    });
-    return Object.entries(map)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
-  }, [scopedApps]);
-
-  const reps = useMemo(() => {
-    const map = {};
-    scopedApps.forEach((app) => {
-      if (!app.assigned_rep || !app.submitted_date) return;
-      if (daysSince(app.submitted_date) > 31) return;
-      map[app.assigned_rep] = (map[app.assigned_rep] || 0) + 1;
-    });
-    return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [scopedApps]);
+  const practiceRows = usePracticeRows(scopedApps, providers, practices);
 
   if (data.loading) {
     return (
@@ -294,19 +261,18 @@ function DashboardPage() {
           />
         </SectionCard>
 
-        <SectionCard className="lg:col-span-5" title="Applications by status" description="All payers and states in view">
+        <SectionCard className="lg:col-span-5" title="Status mix" description="Share of all applications in view">
           {effectiveTotal > 0 ? (
-            <BarChartCard
+            <DonutChart
               data={Object.entries(mix)
-                .filter(([status]) => status !== "withdrawn")
+                .filter(([, value]) => value > 0)
                 .map(([status, value]) => ({
                   name: STATUS_LABELS[status] || status,
                   value,
                   color: STATUS_COLORS[status],
                 }))}
-              colorByPoint
-              layout="vertical"
-              height={210}
+              centerValue={`${Math.round(((mix.approved || 0) / effectiveTotal) * 100)}%`}
+              centerLabel="Approved"
             />
           ) : (
             <EmptyState title="No applications yet" description="Start from a provider's credentialing tab." />
@@ -343,18 +309,12 @@ function DashboardPage() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <SectionCard className="lg:col-span-8" title="Submissions & approvals" description="Last six months">
-          <TrendChart
-            data={monthlySeries(scopedApps)}
-            series={[
-              { key: "submissions", label: "Submissions", color: "#DC2626" },
-              { key: "approvals", label: "Approvals", color: "#059669" },
-            ]}
-          />
-        </SectionCard>
+      <JourneySection apps={scopedApps} />
 
-        <SectionCard className="lg:col-span-4" title="Request funnel" description="Documents and portals">
+      <div className="mt-4 grid gap-4 lg:grid-cols-12">
+        <PracticeChartCard className="lg:col-span-7" rows={practiceRows} />
+
+        <SectionCard className="lg:col-span-5" title="Request funnel" description="Documents and portals">
           <ul className="space-y-3">
             {[
               { key: "request_sent", label: "Sent", color: "#2563EB" },
@@ -398,29 +358,7 @@ function DashboardPage() {
         </SectionCard>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <SectionCard title="Average days to approval by payer" description="Feeds expected decision dates">
-          {payerTurnaround(scopedApps).length ? (
-            <BarChartCard data={payerTurnaround(scopedApps)} layout="vertical" height={200} />
-          ) : (
-            <EmptyState title="No approvals yet" description="Turnaround appears once applications are approved." />
-          )}
-        </SectionCard>
-        <SectionCard title="Rep productivity" description="Submissions in the last 30 days">
-          {reps.length ? (
-            <BarChartCard data={reps} layout="vertical" height={200} color="#111827" />
-          ) : (
-            <EmptyState title="No submissions in 30 days" />
-          )}
-        </SectionCard>
-        <SectionCard title="Applications by state" description="Where the work sits">
-          {byState.length ? (
-            <BarChartCard data={byState} layout="vertical" height={200} color="#7C3AED" />
-          ) : (
-            <EmptyState title="No applications yet" />
-          )}
-        </SectionCard>
-      </div>
+      <PracticeTableCard rows={practiceRows} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <SectionCard title="Applications waiting on Medicare / Medicaid" description="Dependency-linked records">
@@ -446,29 +384,10 @@ function DashboardPage() {
           )}
         </SectionCard>
 
-        <SectionCard title="Top pending reasons" description="Why applications are parked">
-          {pendingReasons.length ? (
-            <ul className="space-y-3">
-              {pendingReasons.map((row) => (
-                <li key={row.name}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">{row.name}</span>
-                    <span className="font-semibold text-foreground">{row.value}</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${(row.value / Math.max(...pendingReasons.map((r) => r.value))) * 100}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="Nothing pending" />
-          )}
-        </SectionCard>
+        <PayerCard apps={scopedApps} />
       </div>
+
+      <FixPriorityCard apps={scopedApps} providers={providers} practices={practices} />
 
       {staleApps.length ? (
         <SectionCard className="mt-4" title="Stale applications" description="No work logged for 10+ days" noPadding>
