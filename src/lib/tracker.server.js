@@ -1,5 +1,6 @@
 import { secrets } from "base44:runtime";
 import { CHECKLIST_TEMPLATE } from "@/lib/constants";
+import { portalLink } from "@/lib/portal-links";
 
 const DAY = 86400000;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -512,6 +513,7 @@ export async function savePortalSecret({ client, user, payload }) {
     secret_cipher: toBase64(cipher),
     secret_iv: toBase64(iv),
     notes: payload.notes || "",
+    portal_url: payload.portalUrl || portalLink(payload.portal),
     updated_by: user.email,
   };
 

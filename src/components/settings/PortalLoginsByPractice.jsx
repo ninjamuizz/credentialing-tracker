@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { listPortalSecretsFn, revealPortalSecretFn, savePortalSecretFn } from "@/lib/server-fns";
 import { getVaultKey } from "@/lib/vault-key";
+import AddPortalDialog from "@/components/portals/AddPortalDialog";
 import { useTracker } from "@/lib/TrackerContext";
 
 const EMPTY = { portal: "", username: "", secret: "", notes: "", practiceId: "" };
@@ -157,7 +158,12 @@ export default function PortalLoginsByPractice() {
         <p className="mb-2 text-xs font-medium text-muted-foreground">Practice portal profiles</p>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((group) => (
-            <SectionCard key={group.key} title={group.name} description={group.subtitle || `${group.logins.length} portal(s)`}>
+            <SectionCard
+              key={group.key}
+              title={group.name}
+              description={group.subtitle || `${group.logins.length} portal(s)`}
+              action={group.key !== "__unassigned" ? <AddPortalDialog practiceId={group.key} onSaved={load} /> : null}
+            >
               <div className="space-y-2">
                 {group.logins.length ? group.logins.map(renderLogin) : (
                   <p className="flex items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-4 text-center text-[11px] text-muted-foreground">

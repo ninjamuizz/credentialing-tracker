@@ -52,6 +52,7 @@ export const savePortalSecretFn = createServerFn({ method: "POST" })
       username: z.string().min(1).max(200),
       secret: z.string().min(1).max(500),
       notes: z.string().max(1000).optional(),
+      portalUrl: z.string().max(500).optional(),
       vaultKey: z.string().max(500),
     }),
   )
