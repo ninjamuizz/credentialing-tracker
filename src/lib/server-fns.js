@@ -12,6 +12,7 @@ import {
   savePortalSecret,
   syncProvider,
 } from "@/lib/tracker.server";
+import { importPortalLogins } from "@/lib/portal-import.server";
 
 export const refreshAutomations = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -107,6 +108,13 @@ export const importProvidersPdfFn = createServerFn({ method: "POST" })
   .validator(z.object({ fileUrl: z.string().min(1) }))
   .handler(async ({ data, context }) =>
     importProvidersFromPdf({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
+  );
+
+export const importPortalLoginsFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ fileUrl: z.string().min(1).max(2048) }))
+  .handler(async ({ data, context }) =>
+    importPortalLogins({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
   );
 
 export const importCredentialingGridFn = createServerFn({ method: "POST" })

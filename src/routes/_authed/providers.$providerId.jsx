@@ -68,6 +68,7 @@ function ProviderLayout() {
     { label: "Follow-ups", to: `${base}/followups` },
     { label: "Timeline", to: `${base}/timeline` },
     { label: "Remarks", to: `${base}/remarks` },
+    { label: "Portals", to: `${base}/portals` },
   ];
 
   const linxmdUrl = provider.linxmd_profile_url || data.settings?.linxmd_base_url || "https://mylinxmd.com";

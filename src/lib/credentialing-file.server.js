@@ -57,6 +57,12 @@ export function mapCredentialingGrids(grids) {
 }
 
 export async function readCredentialingRows(client, fileUri) {
+  const bytes = await readWorkbookBytes(client, fileUri);
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return mapCredentialingGrids(xlsxGrids(bytes.buffer));
+  return readOtherCredentialingRows(client, fileUri, bytes);
+}
+
+export async function readWorkbookBytes(client, fileUri) {
   const privateFile = fileUri.startsWith("mp/private/");
   let url = fileUri;
   if (privateFile) ({ signed_url: url } = await client.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri }));
@@ -75,7 +81,10 @@ export async function readCredentialingRows(client, fileUri) {
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return mapCredentialingGrids(xlsxGrids(bytes.buffer));
+  return bytes;
+}
+
+async function readOtherCredentialingRows(client, fileUri, bytes) {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
     const extracted = await client.integrations.Core.ExtractDataFromUploadedFile({ file_url: fileUri, json_schema: GRID_SCHEMA });
     if (extracted.status !== "success") throw new Error(extracted.details || "Save the legacy XLS file as XLSX and upload it again.");

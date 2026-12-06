@@ -462,6 +462,14 @@ async function vaultKey() {
 const toBase64 = (buffer) => btoa(String.fromCharCode(...new Uint8Array(buffer)));
 const fromBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
+export async function encryptPortalSecret(text) {
+  const key = await vaultKey();
+  if (!key) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text));
+  return { secret_cipher: toBase64(cipher), secret_iv: toBase64(iv) };
+}
+
 export async function savePortalSecret({ client, user, payload }) {
   if (!(user.role === "admin" || user.app_role === "manager" || user.app_role === "admin")) {
     return { ok: false, error: "Only managers can store portal logins." };
@@ -511,6 +519,8 @@ export async function listPortalSecrets({ client, user }) {
       label: item.label,
       username: item.username,
       notes: item.notes,
+      portal_url: item.portal_url,
+      has_secret: !!item.secret_cipher,
       practice_id: item.practice_id,
       provider_id: item.provider_id,
       updated_by: item.updated_by,
@@ -526,6 +536,7 @@ export async function revealPortalSecret({ client, user, id }) {
   const key = await vaultKey();
   if (!key) return { ok: false, error: "Portal vault key is not configured yet (PORTAL_VAULT_KEY)." };
   const record = await client.entities.PortalCredential.get(id);
+  if (!record.secret_cipher) return { ok: true, secret: "(no password on file)" };
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(record.secret_iv) },
     key,
