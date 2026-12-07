@@ -59,7 +59,7 @@
     "payer_name"
   ],
   "rls": {
-    "read": {
+    "create": {
       "$or": [
         {
           "user_condition": {
@@ -68,12 +68,22 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
           }
         }
       ]
     },
-    "create": {
+    "read": {
       "$or": [
         {
           "user_condition": {
@@ -96,7 +106,17 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
           }
         }
       ]
@@ -110,7 +130,17 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
           }
         }
       ]

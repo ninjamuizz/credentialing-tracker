@@ -44,20 +44,6 @@
     "name"
   ],
   "rls": {
-    "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
-    },
     "create": {
       "$or": [
         {
@@ -67,8 +53,59 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "admin"
           }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "viewer"
+          }
+        },
+        {
+          "$and": [
+            {
+              "user_condition": {
+                "data.app_role": "client"
+              }
+            },
+            {
+              "id": "{{user.data.practice_id}}"
+            }
+          ]
         }
       ]
     },
@@ -81,7 +118,17 @@
         },
         {
           "user_condition": {
-            "role": "user"
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "rep"
           }
         }
       ]
