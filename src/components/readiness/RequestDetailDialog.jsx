@@ -93,7 +93,7 @@ export default function RequestDetailDialog({ request, open, onOpenChange }) {
               <StatusBadge status={request.status} />
               <span>Sent {formatDateTime(request.sent_date)}</span>
               <span>· {request.channel?.replace(/_/g, " ")}</span>
-              <span>· {request.sent_by || "—"}</span>
+              {request.sent_by ? <span>· {request.sent_by}</span> : null}
             </span>
           </DialogDescription>
         </DialogHeader>
@@ -101,7 +101,7 @@ export default function RequestDetailDialog({ request, open, onOpenChange }) {
         <div className="space-y-4">
           <div className="rounded-lg bg-secondary p-3">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Message sent</p>
-            <p className="mt-1 whitespace-pre-line text-xs text-foreground">{request.message || "—"}</p>
+            <p className="mt-1 whitespace-pre-line text-xs text-foreground">{request.message || "No message recorded"}</p>
             {request.request_screenshot ? (
               <div className="mt-2">
                 <FileLink fileUrl={request.request_screenshot} fileName={request.request_screenshot_name || "Request screenshot"} />

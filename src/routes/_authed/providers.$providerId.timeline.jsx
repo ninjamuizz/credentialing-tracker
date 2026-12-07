@@ -46,7 +46,7 @@ function ProviderTimelineTab() {
         id: `request-${request.id}`,
         date: request.sent_date,
         title: `Request sent · ${request.target_label}`,
-        description: `${request.channel?.replace(/_/g, " ")} by ${request.sent_by || "—"} · ${request.status.replace(/_/g, " ")}`,
+        description: `${request.channel?.replace(/_/g, " ")} by ${request.sent_by || "team"} · ${request.status.replace(/_/g, " ")}`,
         tone: request.status === "received" ? "green" : request.status === "no_response" ? "red" : "blue",
       })),
     ...data.attachments

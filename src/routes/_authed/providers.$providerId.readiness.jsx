@@ -124,7 +124,7 @@ function ProviderReadinessTab() {
                   <StatusBadge status={item.state} />
                 </div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {item.category || "Document"} · required by {(item.required_by_payers || []).join(", ") || "—"}
+                  {item.category || "Document"} · required by {(item.required_by_payers || []).join(", ") || "all payers"}
                   {item.expires_on ? ` · expires ${formatDate(item.expires_on)}` : ""}
                 </p>
                 {item.state === "not_applicable" && item.not_applicable_reason ? (
@@ -169,7 +169,7 @@ function ProviderReadinessTab() {
                   <StatusBadge status={item.state} />
                 </div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Required by {(item.required_by_payers || []).join(", ") || "—"}
+                  Required by {(item.required_by_payers || []).join(", ") || "all payers"}
                   {item.notes ? ` · ${item.notes}` : ""}
                 </p>
               </div>

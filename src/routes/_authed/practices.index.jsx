@@ -66,7 +66,7 @@ function PracticesPage() {
               </div>
               <p className="mt-3 text-[14px] font-semibold leading-snug text-foreground">{practice.name}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {practice.state || "—"} · {practice.contact_name || "No contact"}
+                {practice.state || "No state"} · {practice.contact_name || "No contact"}
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3">
                 <div>

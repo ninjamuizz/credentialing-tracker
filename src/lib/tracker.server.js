@@ -109,7 +109,7 @@ export async function runAutomations({ client }) {
       desired.push({
         kind: `escalation:${provider.id}`,
         assignee_email: managerEmail,
-        title: `Escalation — ${provider.full_name} missing ${days} days`,
+        title: `Escalation: ${provider.full_name} missing items for ${days} days`,
         message,
         priority: "high",
         link: `/providers/${provider.id}?tab=readiness`,
@@ -129,7 +129,7 @@ export async function runAutomations({ client }) {
         desired.push({
           kind: `followup:${app.id}`,
           assignee_email: email,
-          title: `Follow-up overdue — ${app.payer_name}`,
+          title: `Follow up overdue: ${app.payer_name}`,
           message: `${provider?.full_name || "Provider"} · next follow-up was ${app.next_followup_date}`,
           priority: "high",
           link: `/follow-ups`,
@@ -149,7 +149,7 @@ export async function runAutomations({ client }) {
         desired.push({
           kind: `unblock:${app.id}`,
           assignee_email: email,
-          title: `${blocking.payer_name} approved — ${app.payer_name} can proceed`,
+          title: `${blocking.payer_name} approved, ${app.payer_name} can proceed`,
           message: `${provider?.full_name || "Provider"} · dependency cleared, update the pending application`,
           priority: "high",
           link: `/credentialing`,

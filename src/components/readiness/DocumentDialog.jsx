@@ -60,7 +60,7 @@ export default function DocumentDialog({ item, open, onOpenChange }) {
         required_by_payers: [],
         flagged_date: "",
       },
-      `${item.label} marked not applicable — ${reason}`,
+      `${item.label} marked not applicable: ${reason}`,
     );
     setBusy(false);
     toast.success("Item marked not applicable.");

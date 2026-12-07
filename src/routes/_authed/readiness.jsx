@@ -50,7 +50,7 @@ function ReadinessPage() {
         return {
           ...provider,
           readiness,
-          practiceName: data.practices.find((practice) => practice.id === provider.practice_id)?.name || "—",
+          practiceName: data.practices.find((practice) => practice.id === provider.practice_id)?.name || "No practice",
           openRequests: requests.filter((request) => request.status !== "received").length,
           missingTargets: [
             ...readiness.missingItems.map((item) => ({ type: "checklist", id: item.id, label: item.label })),
@@ -93,7 +93,7 @@ function ReadinessPage() {
         </div>
       ),
     },
-    { key: "rep", header: "Rep", render: (row) => row.assigned_rep || "—" },
+    { key: "rep", header: "Rep", render: (row) => row.assigned_rep || "Unassigned" },
     {
       key: "status",
       header: "Readiness",
@@ -131,7 +131,7 @@ function ReadinessPage() {
       key: "days",
       header: "Days missing",
       render: (row) =>
-        row.readiness.missingCount ? <PriorityFlag priority="high" label={`${row.readiness.daysMissing}d`} /> : <span className="text-muted-foreground">—</span>,
+        row.readiness.missingCount ? <PriorityFlag priority="high" label={`${row.readiness.daysMissing}d`} /> : <span className="text-muted-foreground">None</span>,
     },
     {
       key: "requests",

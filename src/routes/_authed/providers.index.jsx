@@ -51,7 +51,7 @@ function ProvidersPage() {
         return {
           ...provider,
           readiness,
-          practiceName: data.practices.find((practice) => practice.id === provider.practice_id)?.name || "—",
+          practiceName: data.practices.find((practice) => practice.id === provider.practice_id)?.name || "No practice",
           openCount: open.length,
           approvedCount: apps.filter((app) => app.status === "approved").length,
           nextFollow,
@@ -86,7 +86,7 @@ function ProvidersPage() {
               {row.credentials ? `, ${row.credentials}` : ""}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
-              {row.specialty || "—"} · NPI {row.npi || "—"}
+              {row.specialty || "Specialty not set"} · NPI {row.npi || "not set"}
             </p>
           </div>
         </div>
@@ -98,11 +98,11 @@ function ProvidersPage() {
       render: (row) => (
         <div className="max-w-[220px]">
           <p className="truncate text-[13px] text-foreground">{row.practiceName}</p>
-          <p className="text-[11px] text-muted-foreground">{(row.states || []).join(", ") || "—"}</p>
+          <p className="text-[11px] text-muted-foreground">{(row.states || []).join(", ") || "No states"}</p>
         </div>
       ),
     },
-    { key: "rep", header: "Rep", render: (row) => <span className="text-[13px]">{row.assigned_rep || "—"}</span> },
+    { key: "rep", header: "Rep", render: (row) => <span className="text-[13px]">{row.assigned_rep || "Unassigned"}</span> },
     {
       key: "readiness",
       header: "Readiness",
@@ -129,7 +129,7 @@ function ProvidersPage() {
       key: "next",
       header: "Next follow-up",
       render: (row) => (
-        <span className="text-[12px] text-muted-foreground">{row.nextFollow ? formatDate(row.nextFollow) : "—"}</span>
+        <span className="text-[12px] text-muted-foreground">{row.nextFollow ? formatDate(row.nextFollow) : "Not scheduled"}</span>
       ),
     },
     {

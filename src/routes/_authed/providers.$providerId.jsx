@@ -113,7 +113,7 @@ function ProviderLayout() {
                 {readiness ? <StatusBadge status={readiness.status} /> : null}
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {provider.specialty || "—"} ·{" "}
+                {provider.specialty || "Specialty not set"} ·{" "}
                 {practice ? (
                   <Link
                     to="/practices/$practiceId"
@@ -127,9 +127,9 @@ function ProviderLayout() {
                 )}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-                <span>NPI {provider.npi || "—"}</span>
-                <span>CAQH {provider.caqh_id || "—"}</span>
-                <span>{(provider.states || []).join(", ") || "—"}</span>
+                <span>NPI {provider.npi || "not set"}</span>
+                <span>CAQH {provider.caqh_id || "not set"}</span>
+                <span>{(provider.states || []).join(", ") || "No states"}</span>
                 <span>Rep {provider.assigned_rep || "unassigned"}</span>
                 {provider.intake_submitted_date ? (
                   <span>Intake {formatDate(provider.intake_submitted_date)}</span>

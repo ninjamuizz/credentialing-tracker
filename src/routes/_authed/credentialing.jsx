@@ -64,8 +64,8 @@ function CredentialingPage() {
         const practice = data.practices.find((item) => item.id === provider?.practice_id);
         return {
           ...app,
-          providerName: provider?.full_name || "—",
-          practiceName: practice?.name || "—",
+          providerName: provider?.full_name || "Unknown provider",
+          practiceName: practice?.name || "No practice",
           staleness: applicationStaleness(app),
           blocked: submissionBlock(app, data),
         };
@@ -115,7 +115,7 @@ function CredentialingPage() {
       key: "stale",
       header: "Stale",
       render: (row) => {
-        if (row.staleness === null) return <span className="text-muted-foreground">—</span>;
+        if (row.staleness === null) return <span className="text-muted-foreground">Not set</span>;
         const tone = staleTone(row.staleness);
         return (
           <span className={tone === "red" ? "font-semibold text-primary" : tone === "amber" ? "font-semibold text-amber-600" : "text-muted-foreground"}>
@@ -124,7 +124,7 @@ function CredentialingPage() {
         );
       },
     },
-    { key: "rep", header: "Rep", render: (row) => row.assigned_rep || "—" },
+    { key: "rep", header: "Rep", render: (row) => row.assigned_rep || "Unassigned" },
     {
       key: "blocked",
       header: "Readiness",

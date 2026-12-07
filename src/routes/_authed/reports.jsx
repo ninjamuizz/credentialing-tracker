@@ -232,7 +232,7 @@ function ReportsPage() {
             columns={[
               { key: "name", header: "Payer" },
               { key: "rate", header: "Approval rate", render: (row) => `${row.rate}%` },
-              { key: "days", header: "Avg days", render: (row) => (row.days ? `${row.days}d` : "—") },
+              { key: "days", header: "Avg days", render: (row) => (row.days ? `${row.days}d` : "Not set") },
             ]}
             rows={approvalRateByPayer(applications).map((row) => ({
               ...row,

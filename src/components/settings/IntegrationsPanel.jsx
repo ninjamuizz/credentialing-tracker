@@ -42,7 +42,7 @@ export default function IntegrationsPanel() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      <SectionCard className="lg:col-span-7" title="LinxMD integration" description="mylinxmd.com — intake, checklist and selected insurances">
+      <SectionCard className="lg:col-span-7" title="LinxMD integration" description="Intake, checklist and selected insurances from mylinxmd.com">
         <div className="space-y-3">
           <div>
             <Label className="text-xs">Base URL</Label>

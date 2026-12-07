@@ -21,7 +21,7 @@ const COLUMNS = [
   { key: "date", header: "When", render: (row) => <span className="text-[12px] text-muted-foreground">{formatDateTime(row.created_date)}</span> },
   { key: "actor", header: "Who", render: (row) => <div><p className="text-[13px]">{row.actor || "System"}</p><p className="text-[11px] text-muted-foreground">{row.actor_email}</p></div> },
   { key: "action", header: "Action", render: (row) => <span className="text-[12px] capitalize">{row.action === "view" ? "Opened page" : row.action?.replace(/_/g, " ")}</span> },
-  { key: "entity", header: "Record type", render: (row) => <span className="text-[12px]">{row.entity || "—"}</span> },
+  { key: "entity", header: "Record type", render: (row) => <span className="text-[12px]">{row.entity || "General"}</span> },
   { key: "summary", header: "Details", render: (row) => <span className="text-[12px] text-muted-foreground">{row.summary}</span> },
 ];
 

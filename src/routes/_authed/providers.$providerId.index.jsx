@@ -26,12 +26,12 @@ function ProviderOverview() {
   if (!provider || !readiness) return null;
 
   const details = [
-    { label: "Practice", value: practice?.name || "—" },
-    { label: "Legal name", value: practice?.legal_name || "—" },
-    { label: "Specialty", value: provider.specialty || "—" },
-    { label: "Credentials", value: provider.credentials || "—" },
-    { label: "Individual NPI", value: provider.npi || "—" },
-    { label: "CAQH ID", value: provider.caqh_id || "—" },
+    { label: "Practice", value: practice?.name || "Not set" },
+    { label: "Legal name", value: practice?.legal_name || "Not set" },
+    { label: "Specialty", value: provider.specialty || "Not set" },
+    { label: "Credentials", value: provider.credentials || "Not set" },
+    { label: "Individual NPI", value: provider.npi || "Not set" },
+    { label: "CAQH ID", value: provider.caqh_id || "Not set" },
     { label: "LinxMD provider ID", value: provider.linxmd_provider_id || "Not linked" },
     { label: "Assigned rep", value: provider.assigned_rep || "Unassigned" },
   ];

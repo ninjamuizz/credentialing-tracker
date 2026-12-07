@@ -37,12 +37,12 @@ function ProviderCredentialingTab() {
     {
       key: "turnaround",
       header: "Turnaround",
-      render: (row) => row.turnaround_time || (row.payer_stated_processing_days ? `${row.payer_stated_processing_days}d` : <span className="text-muted-foreground">—</span>),
+      render: (row) => row.turnaround_time || (row.payer_stated_processing_days ? `${row.payer_stated_processing_days}d` : <span className="text-muted-foreground">Not set</span>),
     },
     {
       key: "remarks",
       header: "Remarks",
-      render: (row) => (row.remarks ? <span className="block min-w-48 whitespace-pre-wrap break-words text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">—</span>),
+      render: (row) => (row.remarks ? <span className="block min-w-48 whitespace-pre-wrap break-words text-[12px] text-muted-foreground">{row.remarks}</span> : <span className="text-muted-foreground">Not set</span>),
     },
     {
       key: "followup",
@@ -50,7 +50,7 @@ function ProviderCredentialingTab() {
       render: (row) => {
         const date = row.next_followup_date ? formatDate(row.next_followup_date) : "";
         const text = row.followup_remarks || "";
-        if (!date && !text) return <span className="text-muted-foreground">—</span>;
+        if (!date && !text) return <span className="text-muted-foreground">Not set</span>;
         return (
           <div className="max-w-[240px]">
             {date ? <p className="text-[11px] font-medium text-foreground">{date}</p> : null}
@@ -69,7 +69,7 @@ function ProviderCredentialingTab() {
       header: "Days since work",
       render: (row) => {
         const days = applicationStaleness(row);
-        if (days === null) return <span className="text-muted-foreground">—</span>;
+        if (days === null) return <span className="text-muted-foreground">Not set</span>;
         const tone = staleTone(days);
         return (
           <span

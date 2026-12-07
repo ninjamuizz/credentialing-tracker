@@ -25,7 +25,7 @@ export default function ProviderFollowupModule({ provider, practice, application
             <StatusBadge status={hasOverdue ? "blocked" : "good_to_go"} label={hasOverdue ? `${overdue.length} overdue` : "On track"} />
           </div>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {practice?.name || "No practice"} · {provider.specialty || "—"} · Rep {provider.assigned_rep || "unassigned"}
+            {practice?.name || "No practice"} · {provider.specialty || "Specialty not set"} · Rep {provider.assigned_rep || "unassigned"}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">

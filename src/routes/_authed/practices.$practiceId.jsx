@@ -62,7 +62,7 @@ function PracticeDetailPage() {
           <div>
             <h1 className="text-xl font-semibold text-foreground">{practice.name}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {practice.legal_name || "—"} · {practice.state || "—"} · {practice.email || "no email"}
+              {[practice.legal_name, practice.state, practice.email || "No email"].filter(Boolean).join(" · ")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -98,16 +98,16 @@ function PracticeDetailPage() {
                       {row.provider.full_name}
                       {row.provider.credentials ? `, ${row.provider.credentials}` : ""}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{row.provider.specialty || "—"}</p>
+                    <p className="text-[11px] text-muted-foreground">{row.provider.specialty || "Specialty not set"}</p>
                   </div>
                 ),
               },
-              { key: "rep", header: "Rep", render: (row) => row.provider.assigned_rep || "—" },
+              { key: "rep", header: "Rep", render: (row) => row.provider.assigned_rep || "Unassigned" },
               { key: "status", header: "Readiness", render: (row) => <StatusBadge status={row.readiness.status} /> },
               {
                 key: "missing",
                 header: "Missing",
-                render: (row) => (row.readiness.missingCount ? `${row.readiness.missingCount} item(s)` : "—"),
+                render: (row) => (row.readiness.missingCount ? `${row.readiness.missingCount} item(s)` : "None"),
               },
             ]}
             rows={readiness}
