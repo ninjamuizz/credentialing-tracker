@@ -12,6 +12,7 @@ import {
   KeyRound,
   ScrollText,
   Settings,
+  Bot,
 } from "lucide-react";
 
 const ALL = ["admin", "manager", "rep", "viewer", "client"];
@@ -26,6 +27,7 @@ export const NAV_GROUPS = [
       { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: ALL },
       { label: "Providers", to: "/providers", icon: Users, roles: ALL },
       { label: "Practices", to: "/practices", icon: Building2, roles: ALL },
+      { label: "Application assistant", to: "/assistant", icon: Bot, roles: ALL },
     ],
   },
   {
