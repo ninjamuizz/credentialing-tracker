@@ -50,6 +50,24 @@ export const requireUser = createMiddleware({ type: "function" }).server(async (
   return next({ context: { user } });
 });
 
+// Role gates, used after requireUser. Staff = admin, manager or credentialing rep
+// (matches the entity write rules); managers = admin or manager.
+const STAFF_ROLES = ["admin", "manager", "rep"];
+export const isStaff = (user) => user?.role === "admin" || STAFF_ROLES.includes(user?.app_role);
+export const isManager = (user) => user?.role === "admin" || ["admin", "manager"].includes(user?.app_role);
+
+const roleGate = (allowed, message) =>
+  createMiddleware({ type: "function" }).server(({ next, context }) => {
+    if (!allowed(context.user)) {
+      setResponseStatus(403);
+      throw Object.assign(new Error(message), { status: 403, code: "FORBIDDEN" });
+    }
+    return next();
+  });
+
+export const requireStaff = roleGate(isStaff, "Only team members (admin, manager or credentialing rep) can do this.");
+export const requireManager = roleGate(isManager, "Only admins and managers can do this.");
+
 // The same for a server route: `server: { middleware: [requireUserRoute], handlers }` answers
 // anonymous callers with 401 and sets `context.user`. Only on src/routes/api/* files: a route's
 // middleware also runs for every route under it, and page navigations carry no token.

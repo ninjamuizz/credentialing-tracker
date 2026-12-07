@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth-middleware";
+import { requireManager, requireStaff, requireUser } from "@/lib/auth-middleware";
 import {
   importCredentialingGrid,
   importProvidersFromCsv,
@@ -11,42 +11,46 @@ import {
   runAutomations,
   savePortalSecret,
   syncProvider,
-  verifyVaultKey,
 } from "@/lib/tracker.server";
 import { importPortalLogins } from "@/lib/portal-import.server";
+import { assertFileAccess, vaultGate } from "@/lib/access.server";
+
+const staff = [requireUser, requireStaff];
 
 export const refreshAutomations = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware([requireUser, requireManager])
   .handler(async ({ context }) =>
     runAutomations({ client: context.getBase44().asServiceRole, user: context.user }),
   );
 
 export const syncLinxmdProvider = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ providerId: z.string().min(1) }))
+  .middleware(staff)
+  .validator(z.object({ providerId: z.string().min(1).max(100) }))
   .handler(async ({ data, context }) =>
     syncProvider({ client: context.getBase44().asServiceRole, providerId: data.providerId }),
   );
 
 export const importTrackerSheet = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(
     z.object({
-      fileUrl: z.string().min(1),
+      fileUrl: z.string().min(1).max(2048),
       kind: z.enum(["tracker", "submissions"]),
     }),
   )
-  .handler(async ({ data, context }) =>
-    importSheet({ client: context.getBase44().asServiceRole, fileUrl: data.fileUrl, kind: data.kind }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    await assertFileAccess(client, context.user, data.fileUrl);
+    return importSheet({ client, fileUrl: data.fileUrl, kind: data.kind });
+  });
 
 export const savePortalSecretFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(
     z.object({
-      id: z.string().optional(),
-      practiceId: z.string().optional(),
-      providerId: z.string().optional(),
+      id: z.string().max(100).optional(),
+      practiceId: z.string().max(100).optional(),
+      providerId: z.string().max(100).optional(),
       portal: z.string().min(1).max(120),
       label: z.string().max(120).optional(),
       username: z.string().min(1).max(200),
@@ -56,33 +60,52 @@ export const savePortalSecretFn = createServerFn({ method: "POST" })
       vaultKey: z.string().max(500),
     }),
   )
-  .handler(async ({ data, context }) =>
-    savePortalSecret({ client: context.getBase44().asServiceRole, user: context.user, payload: data }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    const denied = await vaultGate(client, context.user, data.vaultKey);
+    if (denied) return { ok: false, error: denied };
+    return savePortalSecret({ client, user: context.user, payload: data });
+  });
 
 export const verifyVaultKeyFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(z.object({ vaultKey: z.string().min(1).max(500) }))
-  .handler(async ({ data, context }) =>
-    verifyVaultKey({ client: context.getBase44().asServiceRole, user: context.user, vaultKey: data.vaultKey }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    const denied = await vaultGate(client, context.user, data.vaultKey);
+    if (denied) return { ok: false, error: denied };
+    await client.entities.AuditLog.create({
+      actor: context.user.full_name || context.user.email,
+      actor_email: context.user.email,
+      action: "unlock",
+      entity: "PortalCredential",
+      summary: "Unlocked the portal vault",
+    });
+    return { ok: true };
+  });
 
 export const listPortalSecretsFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(z.object({ vaultKey: z.string().max(500) }))
-  .handler(async ({ data, context }) =>
-    listPortalSecrets({ client: context.getBase44().asServiceRole, vaultKey: data.vaultKey }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    const denied = await vaultGate(client, context.user, data.vaultKey);
+    if (denied) return { ok: false, error: denied, items: [] };
+    return listPortalSecrets({ client, vaultKey: data.vaultKey });
+  });
 
 export const revealPortalSecretFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(z.object({ id: z.string().min(1).max(100), vaultKey: z.string().max(500) }))
-  .handler(async ({ data, context }) =>
-    revealPortalSecret({ client: context.getBase44().asServiceRole, user: context.user, id: data.id, vaultKey: data.vaultKey }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    const denied = await vaultGate(client, context.user, data.vaultKey);
+    if (denied) return { ok: false, error: denied };
+    return revealPortalSecret({ client, user: context.user, id: data.id, vaultKey: data.vaultKey });
+  });
 
 export const importProvidersCsvFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(
     z.object({
       rows: z
@@ -115,21 +138,27 @@ export const importProvidersCsvFn = createServerFn({ method: "POST" })
   );
 
 export const importProvidersPdfFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ fileUrl: z.string().min(1) }))
-  .handler(async ({ data, context }) =>
-    importProvidersFromPdf({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl }),
-  );
+  .middleware(staff)
+  .validator(z.object({ fileUrl: z.string().min(1).max(2048) }))
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    await assertFileAccess(client, context.user, data.fileUrl);
+    return importProvidersFromPdf({ client, user: context.user, fileUrl: data.fileUrl });
+  });
 
 export const importPortalLoginsFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(z.object({ fileUrl: z.string().min(1).max(2048), vaultKey: z.string().max(500) }))
-  .handler(async ({ data, context }) =>
-    importPortalLogins({ client: context.getBase44().asServiceRole, user: context.user, fileUrl: data.fileUrl, vaultKey: data.vaultKey }),
-  );
+  .handler(async ({ data, context }) => {
+    const client = context.getBase44().asServiceRole;
+    const denied = await vaultGate(client, context.user, data.vaultKey);
+    if (denied) return { ok: false, error: denied };
+    await assertFileAccess(client, context.user, data.fileUrl);
+    return importPortalLogins({ client, user: context.user, fileUrl: data.fileUrl, vaultKey: data.vaultKey });
+  });
 
 export const importCredentialingGridFn = createServerFn({ method: "POST" })
-  .middleware([requireUser])
+  .middleware(staff)
   .validator(
     z.object({
       fileUrl: z.string().min(1).max(2048),
@@ -137,10 +166,7 @@ export const importCredentialingGridFn = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
-    return importCredentialingGrid({
-      client: context.getBase44().asServiceRole,
-      user: context.user,
-      fileUrl: data.fileUrl,
-      practiceId: data.practiceId,
-    });
+    const client = context.getBase44().asServiceRole;
+    await assertFileAccess(client, context.user, data.fileUrl);
+    return importCredentialingGrid({ client, user: context.user, fileUrl: data.fileUrl, practiceId: data.practiceId });
   });
