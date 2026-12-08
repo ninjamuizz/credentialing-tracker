@@ -40,7 +40,28 @@
     "billing_rate": {
       "type": "number",
       "title": "Billing rate per payer",
-      "default": 75
+      "default": 75,
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "manager"
+              }
+            }
+          ]
+        }
+      }
     },
     "manager_email": {
       "type": "string",
@@ -64,6 +85,11 @@
         },
         {
           "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
             "data.app_role": "manager"
           }
         }
@@ -78,6 +104,11 @@
         },
         {
           "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
             "data.app_role": "manager"
           }
         }
@@ -88,6 +119,11 @@
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
           }
         },
         {

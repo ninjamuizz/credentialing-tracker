@@ -27,7 +27,7 @@ export const NAV_GROUPS = [
       { label: "Dashboard", to: "/", icon: LayoutDashboard, roles: ALL },
       { label: "Providers", to: "/providers", icon: Users, roles: ALL },
       { label: "Practices", to: "/practices", icon: Building2, roles: ALL },
-      { label: "Application assistant", to: "/assistant", icon: Bot, roles: ALL },
+      { label: "Application assistant", to: "/assistant", icon: Bot, roles: LEADS },
     ],
   },
   {
@@ -42,7 +42,7 @@ export const NAV_GROUPS = [
   {
     label: "Insights",
     items: [
-      { label: "Reports", to: "/reports", icon: BarChart3, roles: ALL },
+      { label: "Reports", to: "/reports", icon: BarChart3, roles: LEADS },
       { label: "Activity log", to: "/audit-log", icon: ScrollText, roles: LEADS },
     ],
   },
@@ -53,7 +53,7 @@ export const NAV_GROUPS = [
       { label: "Import", to: "/import", icon: Upload, roles: ALL },
       { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: ALL },
       { label: "Portal logins", to: "/portal-logins", icon: KeyRound, roles: ALL },
-      { label: "Settings", to: "/settings", icon: Settings, roles: ALL },
+      { label: "Settings", to: "/settings", icon: Settings, roles: LEADS },
     ],
   },
 ];

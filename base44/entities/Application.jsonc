@@ -170,11 +170,53 @@
     "billing_charged": {
       "type": "boolean",
       "title": "Billing charged",
-      "default": false
+      "default": false,
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "manager"
+              }
+            }
+          ]
+        }
+      }
     },
     "billing_month": {
       "type": "string",
-      "title": "Billing month"
+      "title": "Billing month",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "data.app_role": "manager"
+              }
+            }
+          ]
+        }
+      }
     },
     "remarks": {
       "type": "string",

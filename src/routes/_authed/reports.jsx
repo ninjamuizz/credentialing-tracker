@@ -24,8 +24,10 @@ import {
   statusCounts,
 } from "@/lib/tracker";
 import { REP_LIST } from "@/lib/constants";
+import { requireManagerPage } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/_authed/reports")({
+  beforeLoad: requireManagerPage,
   head: () => ({ meta: [{ title: "Reports · Credentialing Tracker" }] }),
   component: ReportsPage,
 });

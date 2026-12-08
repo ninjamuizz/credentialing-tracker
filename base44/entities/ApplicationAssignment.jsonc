@@ -93,27 +93,76 @@
           }
         },
         {
-          "data.assignee_email": "{{user.email}}"
+          "user_condition": {
+            "data.app_role": "admin"
+          }
         },
         {
-          "data.assigned_by_email": "{{user.email}}"
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
         }
       ]
     },
     "create": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        }
+      ]
     },
     "update": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
+          }
+        }
+      ]
     }
   }
 }

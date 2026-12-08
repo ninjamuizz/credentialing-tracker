@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth-middleware";
+import { isManager, requireUser } from "@/lib/auth-middleware";
 
 const id = z.string().min(1).max(100);
 export const listAssignments = createServerFn({ method: "GET" }).middleware([requireUser])
@@ -15,7 +15,7 @@ export const assignApplication = createServerFn({ method: "POST" }).middleware([
   .validator(z.object({ applicationId: id, name: z.enum(["Naba", "Umair Kyani", "Laraib Arshad"]), email: z.string().trim().toLowerCase().email().max(200), instructions: z.string().max(2000) }))
   .handler(async ({ data, context }) => {
     const user = context.user;
-    if (!(user.role === "admin" || user.app_role === "manager")) throw new Error("Only admins and managers can assign applications.");
+    if (!isManager(user)) throw new Error("Only admins and managers can assign applications.");
     const client = context.getBase44().asServiceRole;
     const app = await client.entities.Application.get(data.applicationId);
     const users = await client.entities.User.filter({ email: data.email });

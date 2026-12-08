@@ -7,8 +7,10 @@ import MessageBubble from "@/components/assistant/MessageBubble";
 import ChatComposer from "@/components/assistant/ChatComposer";
 import SuggestedQuestions from "@/components/assistant/SuggestedQuestions";
 import useAgentChat from "@/hooks/useAgentChat";
+import { requireManagerPage } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/_authed/assistant")({
+  beforeLoad: requireManagerPage,
   head: () => ({ meta: [{ title: "Application assistant · Credentialing Tracker" }] }),
   component: AssistantPage,
 });

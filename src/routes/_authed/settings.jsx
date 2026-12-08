@@ -7,8 +7,10 @@ import TeamPanel from "@/components/settings/TeamPanel";
 import VaultPanel from "@/components/settings/VaultPanel";
 import VaultKeyGate from "@/components/portals/VaultKeyGate";
 import { useTracker } from "@/lib/TrackerContext";
+import { requireManagerPage } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/_authed/settings")({
+  beforeLoad: requireManagerPage,
   head: () => ({ meta: [{ title: "Settings · Credentialing Tracker" }] }),
   component: SettingsPage,
 });
