@@ -10,7 +10,7 @@ import { useTracker } from "@/lib/TrackerContext";
 import { FOLLOWUP_METHODS } from "@/lib/constants";
 import { addDays, formatDate, todayISO } from "@/lib/tracker";
 
-export default function ApplicationFollowups({ application }) {
+export default function ApplicationFollowups({ application, readOnly }) {
   const { create, update, followups, user } = useTracker();
   const [form, setForm] = useState({
     date: todayISO(),
@@ -69,7 +69,7 @@ export default function ApplicationFollowups({ application }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-secondary/50 p-3">
+      <div className={readOnly ? "hidden" : "rounded-lg border border-border bg-secondary/50 p-3"}>
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <Label className="text-[11px]">Date</Label>

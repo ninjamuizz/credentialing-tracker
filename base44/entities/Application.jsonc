@@ -147,7 +147,15 @@
     },
     "assigned_rep": {
       "type": "string",
-      "title": "Assigned rep"
+      "title": "Assigned rep (old, no longer used)"
+    },
+    "assigned_rep_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "title": "Assigned reps",
+      "description": "Login emails of every rep assigned to this application."
     },
     "override_reason": {
       "type": "string",
@@ -291,29 +299,10 @@
           "user_condition": {
             "data.app_role": "manager"
           }
-        },
-        {
-          "user_condition": {
-            "data.app_role": "rep"
-          }
         }
       ]
     },
     "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
-    },
-    "update": {
       "$or": [
         {
           "user_condition": {
@@ -332,7 +321,34 @@
         },
         {
           "user_condition": {
-            "data.app_role": "rep"
+            "data.app_role": "viewer"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "client"
+          }
+        },
+        {
+          "data.assigned_rep_emails": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "data.app_role": "manager"
           }
         }
       ]

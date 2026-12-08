@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Info } from "lucide-react";
+import { requireManagerPage } from "@/lib/route-guards";
 import PageHeader from "@/components/shared/PageHeader";
 import ImportSheetCard from "@/components/import/ImportSheetCard";
 import ManualProviderCard from "@/components/import/ManualProviderCard";
@@ -8,6 +9,7 @@ import ImportCredentialingGridCard from "@/components/import/ImportCredentialing
 import { useTracker } from "@/lib/TrackerContext";
 
 export const Route = createFileRoute("/_authed/import")({
+  beforeLoad: requireManagerPage,
   head: () => ({ meta: [{ title: "Import · Credentialing Tracker" }] }),
   component: ImportPage,
 });

@@ -50,8 +50,8 @@ export const NAV_GROUPS = [
     label: "Account",
     items: [
       { label: "Notifications", to: "/notifications", icon: Bell, roles: ALL },
-      { label: "Import", to: "/import", icon: Upload, roles: ALL },
-      { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: ALL },
+      { label: "Import", to: "/import", icon: Upload, roles: LEADS },
+      { label: "Import providers", to: "/import-providers", icon: UserPlus, roles: LEADS },
       { label: "Portal logins", to: "/portal-logins", icon: KeyRound, roles: ALL },
       { label: "Settings", to: "/settings", icon: Settings, roles: LEADS },
     ],

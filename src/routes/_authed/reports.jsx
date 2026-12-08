@@ -23,7 +23,6 @@ import {
   providerReadiness,
   statusCounts,
 } from "@/lib/tracker";
-import { REP_LIST } from "@/lib/constants";
 import { requireManagerPage } from "@/lib/route-guards";
 
 export const Route = createFileRoute("/_authed/reports")({
@@ -84,8 +83,9 @@ function ReportsPage() {
     }).length,
   }));
 
-  const reps = REP_LIST.map((rep) => {
-    const mine = applications.filter((app) => app.assigned_rep === rep);
+  const repEmails = [...new Set(applications.flatMap((app) => app.assigned_rep_emails || []))].sort();
+  const reps = repEmails.map((rep) => {
+    const mine = applications.filter((app) => (app.assigned_rep_emails || []).includes(rep));
     return {
       rep,
       submissions: mine.filter((app) => app.submitted_date && daysSince(app.submitted_date) <= 31).length,

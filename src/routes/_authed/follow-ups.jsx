@@ -92,7 +92,7 @@ function FollowupsPage() {
               { header: "Status", value: (row) => row.status },
               { header: "Last follow-up", value: (row) => row.last_followup_date || "" },
               { header: "Next follow-up", value: (row) => row.next_followup_date || "" },
-              { header: "Rep", value: (row) => row.assigned_rep || "" },
+              { header: "Reps", value: (row) => (row.assigned_rep_emails || []).join(", ") },
             ]}
             rows={applications}
           />

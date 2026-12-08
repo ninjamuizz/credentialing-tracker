@@ -72,6 +72,11 @@ export async function runAutomations({ client }) {
     return [...new Set(found)].slice(0, 3);
   };
 
+  const appRecipients = (app, provider) =>
+    app.assigned_rep_emails?.length
+      ? [...new Set([...app.assigned_rep_emails, managerEmail, ...adminEmails].filter(Boolean))].slice(0, 5)
+      : recipientsFor(provider?.assigned_rep);
+
   const desired = [];
   let markedNoResponse = 0;
 
@@ -124,7 +129,7 @@ export async function runAutomations({ client }) {
     .forEach((app) => {
       if (!app.next_followup_date || app.next_followup_date >= today()) return;
       const provider = providers.find((item) => item.id === app.provider_id);
-      const recipients = recipientsFor(app.assigned_rep || provider?.assigned_rep);
+      const recipients = appRecipients(app, provider);
       recipients.forEach((email) => {
         desired.push({
           kind: `followup:${app.id}`,
@@ -145,7 +150,7 @@ export async function runAutomations({ client }) {
       const blocking = applications.find((item) => item.id === app.blocked_by_application);
       if (!blocking || blocking.status !== "approved") return;
       const provider = providers.find((item) => item.id === app.provider_id);
-      recipientsFor(app.assigned_rep || provider?.assigned_rep).forEach((email) => {
+      appRecipients(app, provider).forEach((email) => {
         desired.push({
           kind: `unblock:${app.id}`,
           assignee_email: email,

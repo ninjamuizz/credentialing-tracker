@@ -15,6 +15,7 @@ import ApplicationDrawer from "@/components/credentialing/ApplicationDrawer";
 import NewApplicationDialog from "@/components/credentialing/NewApplicationDialog";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
+import { repsLabel } from "@/lib/tracker";
 import { REP_LIST, STATES } from "@/lib/constants";
 import {
   applicationStaleness,
@@ -124,7 +125,7 @@ function CredentialingPage() {
         );
       },
     },
-    { key: "rep", header: "Rep", render: (row) => row.assigned_rep || "Unassigned" },
+    { key: "rep", header: "Reps", render: (row) => repsLabel(row) },
     {
       key: "blocked",
       header: "Readiness",
@@ -174,11 +175,11 @@ function CredentialingPage() {
                 { header: "Status", value: (row) => row.status },
                 { header: "Submitted", value: (row) => row.submitted_date || "" },
                 { header: "Expected", value: (row) => row.expected_decision_date || "" },
-                { header: "Rep", value: (row) => row.assigned_rep || "" },
+                { header: "Reps", value: (row) => repsLabel(row, "") },
               ]}
               rows={rows}
             />
-            {role !== "viewer" && role !== "client" ? (
+            {role === "admin" || role === "manager" ? (
               <Button size="sm" onClick={() => setCreating(true)}>
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
                 New application

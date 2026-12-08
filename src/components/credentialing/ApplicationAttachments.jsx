@@ -8,7 +8,7 @@ import FileLink from "@/components/shared/FileLink";
 import { useTracker } from "@/lib/TrackerContext";
 import { ATTACHMENT_TYPES } from "@/lib/constants";
 
-export default function ApplicationAttachments({ application }) {
+export default function ApplicationAttachments({ application, readOnly }) {
   const { create, attachments } = useTracker();
   const [type, setType] = useState("contract");
   const [file, setFile] = useState({ file_url: "", file_name: "" });
@@ -57,6 +57,7 @@ export default function ApplicationAttachments({ application }) {
         ) : null}
       </ul>
 
+      {readOnly ? null : <>
       <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
         <Select value={type} onValueChange={setType}>
           <SelectTrigger className="h-9 text-xs">
@@ -76,6 +77,7 @@ export default function ApplicationAttachments({ application }) {
         <Plus className="mr-1.5 h-3.5 w-3.5" />
         {busy ? "Saving…" : "Add attachment"}
       </Button>
+      </>}
     </div>
   );
 }

@@ -198,13 +198,13 @@ export default function ApplicationDrawer({ application, open, onOpenChange }) {
             </div>
             <SheetDescription className="text-xs">
               {provider?.full_name} · {application.state} · {application.line_of_business} ·{" "}
-              {application.assigned_rep || "Unassigned"}
+              {(application.assigned_rep_emails || []).join(", ") || "Unassigned"}
             </SheetDescription>
           </SheetHeader>
         </div>
 
         <div className="space-y-5 px-5 py-4">
-          <ApplicationAssigning applicationId={application.id} />
+          <ApplicationAssigning application={application} />
           <section className="space-y-2 rounded-lg border border-border p-4">
             <h3 className="text-sm font-semibold">Sheet remarks & follow-up history</h3>
             <p className="whitespace-pre-wrap break-words text-xs">{application.remarks || "No remarks provided."}</p>
@@ -217,7 +217,12 @@ export default function ApplicationDrawer({ application, open, onOpenChange }) {
             </div>
           ) : null}
 
-          <section>
+          {!isManager ? (
+            <p className="rounded-lg border border-border bg-secondary/50 p-3 text-xs text-muted-foreground">
+              View only. Admins and managers update this application.
+            </p>
+          ) : null}
+          <section className={isManager ? "" : "hidden"}>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Status</h3>
             <Select value={form.status} onValueChange={(value) => set("status", value)}>
               <SelectTrigger className="h-9 text-xs">
@@ -421,12 +426,12 @@ export default function ApplicationDrawer({ application, open, onOpenChange }) {
 
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Attachments</h3>
-            <ApplicationAttachments application={application} />
+            <ApplicationAttachments application={application} readOnly={!isManager} />
           </section>
 
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Follow-up log</h3>
-            <ApplicationFollowups application={application} />
+            <ApplicationFollowups application={application} readOnly={!isManager} />
           </section>
 
           <section>

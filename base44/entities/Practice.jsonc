@@ -60,11 +60,6 @@
           "user_condition": {
             "data.app_role": "manager"
           }
-        },
-        {
-          "user_condition": {
-            "data.app_role": "rep"
-          }
         }
       ]
     },
@@ -124,11 +119,6 @@
         {
           "user_condition": {
             "data.app_role": "manager"
-          }
-        },
-        {
-          "user_condition": {
-            "data.app_role": "rep"
           }
         }
       ]

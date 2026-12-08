@@ -237,15 +237,18 @@ export function billingRows(applications, rate = 75) {
   return Object.values(rows).sort((a, b) => (a.month < b.month ? 1 : -1));
 }
 
+export const repsLabel = (app, empty = "Unassigned") => (app?.assigned_rep_emails || []).join(", ") || empty;
+
 export function repProductivity(applications, months = 1) {
   const cutoff = new Date();
   cutoff.setMonth(cutoff.getMonth() - months);
   const counts = {};
   applications.forEach((app) => {
-    if (!app.assigned_rep) return;
     if (!app.submitted_date) return;
     if (new Date(app.submitted_date) < cutoff) return;
-    counts[app.assigned_rep] = (counts[app.assigned_rep] || 0) + 1;
+    (app.assigned_rep_emails || []).forEach((email) => {
+      counts[email] = (counts[email] || 0) + 1;
+    });
   });
   return Object.entries(counts).map(([name, value]) => ({ name, value }));
 }

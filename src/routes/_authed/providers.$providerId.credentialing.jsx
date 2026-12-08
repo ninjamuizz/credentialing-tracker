@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import ApplicationDrawer from "@/components/credentialing/ApplicationDrawer";
 import NewApplicationDialog from "@/components/credentialing/NewApplicationDialog";
 import { useTracker } from "@/lib/TrackerContext";
+import { useIsManager } from "@/lib/roles";
 import { applicationStaleness, formatDate, payerReadiness, staleTone } from "@/lib/tracker";
 
 export const Route = createFileRoute("/_authed/providers/$providerId/credentialing")({
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authed/providers/$providerId/credentiali
 function ProviderCredentialingTab() {
   const { providerId } = Route.useParams();
   const data = useTracker();
+  const isManager = useIsManager();
   const [selected, setSelected] = useState(null);
   const [creating, setCreating] = useState(false);
 
@@ -113,10 +115,12 @@ function ProviderCredentialingTab() {
         title="Applications"
         description="Every payer application for this provider"
         action={
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            New application
-          </Button>
+          isManager ? (
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              New application
+            </Button>
+          ) : null
         }
         noPadding
       >
@@ -145,9 +149,11 @@ function ProviderCredentialingTab() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={perPayer.ready ? "good_to_go" : "blocked"} label={perPayer.ready ? "Ready" : `Blocked: missing ${perPayer.missing.length}`} />
-                    <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => setCreating(true)}>
-                      Start
-                    </Button>
+                    {isManager ? (
+                      <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => setCreating(true)}>
+                        Start
+                      </Button>
+                    ) : null}
                   </div>
                 </li>
               );

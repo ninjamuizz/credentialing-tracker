@@ -401,7 +401,7 @@ function DashboardPage() {
                       {provider?.full_name} · {app.payer_name}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                      {app.assigned_rep || "Unassigned"} · last worked {formatDate(app.last_worked_date || app.submitted_date)}
+                      {(app.assigned_rep_emails || []).join(", ") || "Unassigned"} · last worked {formatDate(app.last_worked_date || app.submitted_date)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

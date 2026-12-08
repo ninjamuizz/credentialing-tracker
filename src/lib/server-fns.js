@@ -16,6 +16,7 @@ import { importPortalLogins } from "@/lib/portal-import.server";
 import { assertFileAccess, vaultGate } from "@/lib/access.server";
 
 const staff = [requireUser, requireStaff];
+const managers = [requireUser, requireManager];
 
 export const refreshAutomations = createServerFn({ method: "POST" })
   .middleware([requireUser, requireManager])
@@ -31,7 +32,7 @@ export const syncLinxmdProvider = createServerFn({ method: "POST" })
   );
 
 export const importTrackerSheet = createServerFn({ method: "POST" })
-  .middleware(staff)
+  .middleware(managers)
   .validator(
     z.object({
       fileUrl: z.string().min(1).max(2048),
@@ -105,7 +106,7 @@ export const revealPortalSecretFn = createServerFn({ method: "POST" })
   });
 
 export const importProvidersCsvFn = createServerFn({ method: "POST" })
-  .middleware(staff)
+  .middleware(managers)
   .validator(
     z.object({
       rows: z
@@ -138,7 +139,7 @@ export const importProvidersCsvFn = createServerFn({ method: "POST" })
   );
 
 export const importProvidersPdfFn = createServerFn({ method: "POST" })
-  .middleware(staff)
+  .middleware(managers)
   .validator(z.object({ fileUrl: z.string().min(1).max(2048) }))
   .handler(async ({ data, context }) => {
     const client = context.getBase44().asServiceRole;
@@ -158,7 +159,7 @@ export const importPortalLoginsFn = createServerFn({ method: "POST" })
   });
 
 export const importCredentialingGridFn = createServerFn({ method: "POST" })
-  .middleware(staff)
+  .middleware(managers)
   .validator(
     z.object({
       fileUrl: z.string().min(1).max(2048),
