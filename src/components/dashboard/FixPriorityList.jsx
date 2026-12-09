@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { OWNER_COLORS } from "@/lib/analytics";
+import { repsLabel } from "@/lib/tracker";
+import AssignFixButton from "@/components/dashboard/AssignFixButton";
 
-export default function FixPriorityList({ rows, providers, practices }) {
+export default function FixPriorityList({ rows, providers, practices, canAssign }) {
   const [shown, setShown] = useState(12);
   if (!rows.length) return <p className="py-6 text-center text-xs text-muted-foreground">Nothing for us to fix: every open application is with the payer.</p>;
   return (
@@ -25,6 +27,12 @@ export default function FixPriorityList({ rows, providers, practices }) {
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-white" style={{ background: OWNER_COLORS[blocker.owner] }}>{blocker.label}</span>
                 <span className="text-[11px] text-muted-foreground">{app.submitted_date ? `${age} days open` : "Not submitted"}</span>
+                {canAssign ? (
+                  <>
+                    <span className="max-w-[220px] truncate text-[11px] text-muted-foreground">{repsLabel(app)}</span>
+                    <AssignFixButton app={app} blocker={blocker} providerName={provider?.full_name || "Unknown provider"} />
+                  </>
+                ) : null}
               </div>
             </li>
           );

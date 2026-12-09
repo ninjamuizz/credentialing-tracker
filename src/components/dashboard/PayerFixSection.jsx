@@ -14,12 +14,12 @@ export function PayerCard({ apps }) {
   );
 }
 
-export function FixPriorityCard({ apps, providers, practices }) {
+export function FixPriorityCard({ apps, providers, practices, canAssign }) {
   const rows = useMemo(() => fixPriorities(apps), [apps]);
   return (
     <SectionCard className="mt-4" title={`What we need to fix (${rows.length})`}
       description="Open applications that need action from our team or the client, oldest first. Applications sitting with the payer are left out.">
-      <FixPriorityList rows={rows} providers={providers} practices={practices} />
+      <FixPriorityList rows={rows} providers={providers} practices={practices} canAssign={canAssign} />
     </SectionCard>
   );
 }

@@ -7,10 +7,10 @@ import WorkerEmailPicker from "@/components/assigning/WorkerEmailPicker";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 
-export default function AssignmentForm({ applicationId, onAssigned }) {
+export default function AssignmentForm({ applicationId, onAssigned, defaultInstructions = "" }) {
   const [name, setName] = useState("Naba");
   const [email, setEmail] = useState("");
-  const [instructions, setInstructions] = useState("");
+  const [instructions, setInstructions] = useState(defaultInstructions);
   const queryClient = useQueryClient();
   const assign = useServerFn(assignApplication);
   const mutation = useMutation({ mutationFn: () => assign({ data: { applicationId, name, email, instructions } }), onSuccess: async () => {

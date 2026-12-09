@@ -389,7 +389,7 @@ function DashboardPage() {
         <PayerCard apps={chartApps} />
       </div>
 
-      <FixPriorityCard apps={scopedApps} providers={providers} practices={practices} />
+      <FixPriorityCard apps={scopedApps} providers={providers} practices={practices} canAssign={role === "admin" || role === "manager"} />
 
       {staleApps.length ? (
         <SectionCard className="mt-4" title="Stale applications" description="No work logged for 10+ days" noPadding>
