@@ -39,6 +39,7 @@ const latestNotes = (app) => {
 };
 
 export function classifyBlocker(app) {
+  if (app.blocker) return app.blocker;
   const text = latestNotes(app);
   if (!text.trim()) return NO_NOTES;
   return BLOCKERS.find((rule) => rule.test.test(text)) || { key: "other", label: "Other (see remarks)", owner: "Our team" };
@@ -51,6 +52,7 @@ export const ageDays = (app) => {
 };
 
 export function approvalTime(app) {
+  if (app.approved_at) return app.approved_at;
   return parseISO(app.effective_date) ?? parseISO(app.last_followup_date) ?? lastDatedEntry(app.followup_remarks)
     ?? (parseISO(app.submitted_date) ? parseISO(app.submitted_date) + 60 * DAY : parseISO(app.updated_date));
 }

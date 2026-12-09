@@ -27,6 +27,7 @@ import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
 import { REP_LIST, STATES } from "@/lib/constants";
 import { refreshAutomations } from "@/lib/server-fns";
+import useChartApplications from "@/hooks/useChartApplications";
 import {
   ACTIVE_STATUSES,
   applicationStaleness,
@@ -39,7 +40,6 @@ import {
   providerReadiness,
   requestFunnel,
   staleTone,
-  statusCounts,
   todayISO,
 } from "@/lib/tracker";
 
@@ -109,6 +109,11 @@ function DashboardPage() {
     () => applications.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
     [applications, scopedIds, filters.payer, providers],
   );
+  const chartSource = useChartApplications(role === "rep", applications);
+  const chartApps = useMemo(
+    () => chartSource.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
+    [chartSource, scopedIds, filters.payer, providers],
+  );
   const scopedRequests = useMemo(
     () => requests.filter((request) => scopedIds.has(request.provider_id)),
     [requests, scopedIds],
@@ -125,12 +130,9 @@ function DashboardPage() {
 
   const goodToGo = readiness.filter((row) => row.readiness.status === "good_to_go").length;
   const blocked = readiness.filter((row) => row.readiness.status === "blocked").length;
-  const mix = portfolioStatusMix(scopedProviders, scopedApps, scopedIds);
+  const mix = portfolioStatusMix(scopedProviders, chartApps, scopedIds);
   const { total: effectiveTotal, open: effectiveOpen, awaiting: effectiveAwaiting } = portfolioTotals(mix);
-  const counts = statusCounts(scopedApps);
-  const openApps = scopedApps.filter((app) => ["not_started", "submitted", "in_process", "pending"].includes(app.status));
-  const awaiting = scopedApps.filter((app) => ["submitted", "in_process"].includes(app.status)).length;
-  const overdueFollowups = scopedApps.filter(
+  const overdueFollowups = chartApps.filter(
     (app) => ACTIVE_STATUSES.includes(app.status) && app.next_followup_date && app.next_followup_date < todayISO(),
   );
   const funnel = requestFunnel(scopedRequests);
@@ -172,7 +174,7 @@ function DashboardPage() {
     (app) => app.status === "pending" && app.needs_medicare_first && app.needs_medicare_first !== "no",
   );
 
-  const practiceRows = usePracticeRows(scopedApps, providers, practices);
+  const practiceRows = usePracticeRows(chartApps, providers, practices);
 
   if (data.loading) {
     return (
@@ -309,7 +311,7 @@ function DashboardPage() {
         </SectionCard>
       </div>
 
-      <JourneySection apps={scopedApps} />
+      <JourneySection apps={chartApps} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         <PracticeChartCard className="lg:col-span-7" rows={practiceRows} />
@@ -384,7 +386,7 @@ function DashboardPage() {
           )}
         </SectionCard>
 
-        <PayerCard apps={scopedApps} />
+        <PayerCard apps={chartApps} />
       </div>
 
       <FixPriorityCard apps={scopedApps} providers={providers} practices={practices} />
