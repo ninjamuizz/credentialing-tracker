@@ -221,7 +221,7 @@ function DashboardPage() {
         />
       </PageHeader>
 
-      {role === "admin" || role === "manager" ? <PracticeReportSummary /> : null}
+      {role === "admin" || role === "manager" || role === "rep" ? <PracticeReportSummary /> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard
