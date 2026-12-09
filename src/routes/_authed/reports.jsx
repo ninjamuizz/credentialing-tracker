@@ -8,6 +8,7 @@ import KpiCard from "@/components/shared/KpiCard";
 import PageSkeleton from "@/components/shared/PageSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import ExportMenu from "@/components/shared/ExportMenu";
+import StatusReportButton from "@/components/reports/StatusReportButton";
 import DonutChart from "@/components/charts/DonutChart";
 import TrendChart from "@/components/charts/TrendChart";
 import BarChartCard from "@/components/charts/BarChartCard";
@@ -110,6 +111,8 @@ function ReportsPage() {
         title="Reports"
         description="Every number is calculated live from the tracker records."
         actions={
+          <>
+          <StatusReportButton applications={applications} providers={data.providers} practices={data.practices} />
           <ExportMenu
             filename="monthly-billing"
             title="Monthly billing"
@@ -121,6 +124,7 @@ function ReportsPage() {
             ]}
             rows={billing}
           />
+          </>
         }
       >
         <Filters fields={["practice", "from", "to"]} value={filters} onChange={setFilters} options={{ practices: data.practices }} />
