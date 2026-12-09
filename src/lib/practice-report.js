@@ -1,6 +1,6 @@
 import { pendingReason } from "@/lib/status-report-pdf";
 
-const SUBMITTED = ["submitted", "in_process", "pending", "approved", "denied"];
+const SUBMITTED = ["submitted", "in_process", "approved", "denied"];
 const noteOf = (app) => (app.pending_note || app.remarks || app.followup_remarks || "").replace(/\s+/g, " ").trim();
 
 // One row per practice: totals, how many were submitted, and why the pending ones are pending.
