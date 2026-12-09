@@ -19,6 +19,7 @@ import Filters from "@/components/shared/Filters";
 import PageSkeleton from "@/components/shared/PageSkeleton";
 import EmptyState from "@/components/shared/EmptyState";
 import DonutChart from "@/components/charts/DonutChart";
+import PracticeReportSummary from "@/components/dashboard/PracticeReportSummary";
 import JourneySection from "@/components/dashboard/JourneySection";
 import { PracticeChartCard, PracticeTableCard, usePracticeRows } from "@/components/dashboard/PracticeSection";
 import { FixPriorityCard, PayerCard } from "@/components/dashboard/PayerFixSection";
@@ -219,6 +220,8 @@ function DashboardPage() {
           options={filterOptions}
         />
       </PageHeader>
+
+      {role === "admin" || role === "manager" ? <PracticeReportSummary /> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard

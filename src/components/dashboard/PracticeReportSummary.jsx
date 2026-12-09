@@ -1,0 +1,33 @@
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import KpiCard from "@/components/shared/KpiCard";
+import { Button } from "@/components/ui/button";
+import { useTracker } from "@/lib/TrackerContext";
+import { buildPracticeReport } from "@/lib/practice-report";
+
+export default function PracticeReportSummary() {
+  const { applications, providers, practices } = useTracker();
+  const rows = useMemo(() => buildPracticeReport({ applications, providers, practices }), [applications, providers, practices]);
+  const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
+
+  return (
+    <section className="mb-4">
+      <div className="mb-2 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Practice report</h2>
+          <p className="text-xs text-muted-foreground">Live figures up to today across every practice.</p>
+        </div>
+        <Button size="sm" asChild>
+          <Link to="/practice-report">Open report<ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Link>
+        </Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="Applications" value={sum("total")} />
+        <KpiCard label="Submitted" value={sum("submitted")} />
+        <KpiCard label="Approved" value={sum("approved")} tone="success" />
+        <KpiCard label="Pending" value={sum("pending")} tone="danger" />
+      </div>
+    </section>
+  );
+}
