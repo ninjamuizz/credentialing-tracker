@@ -24,7 +24,8 @@
         "request",
         "reveal",
         "view",
-        "unlock"
+        "unlock",
+        "export"
       ],
       "enumColors": [
         "green",
@@ -36,7 +37,8 @@
         "orange",
         "gray",
         "gray",
-        "yellow"
+        "yellow",
+        "green"
       ]
     },
     "entity": {

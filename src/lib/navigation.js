@@ -43,6 +43,7 @@ export const NAV_GROUPS = [
     label: "Insights",
     items: [
       { label: "Reports", to: "/reports", icon: BarChart3, roles: LEADS },
+      { label: "Practice report", to: "/practice-report", icon: FileCheck2, roles: LEADS },
       { label: "Activity log", to: "/audit-log", icon: ScrollText, roles: LEADS },
     ],
   },
