@@ -6,8 +6,8 @@ const noteOf = (app) => (app.pending_note || app.remarks || app.followup_remarks
 // One row per practice: totals, how many were submitted, and why the pending ones are pending.
 export function buildPracticeReport({ applications, providers, practices }) {
   const providerById = Object.fromEntries(providers.map((p) => [p.id, p]));
-  const rows = practices.map((practice) => ({ id: practice.id, name: practice.name, total: 0, submitted: 0, approved: 0, pending: 0, reasons: {}, pendingApps: [] }));
-  const none = { id: "none", name: "No practice", total: 0, submitted: 0, approved: 0, pending: 0, reasons: {}, pendingApps: [] };
+  const rows = practices.map((practice) => ({ id: practice.id, name: practice.name, total: 0, submitted: 0, approved: 0, pending: 0, panelClosed: 0, reasons: {}, pendingApps: [] }));
+  const none = { id: "none", name: "No practice", total: 0, submitted: 0, approved: 0, pending: 0, panelClosed: 0, reasons: {}, pendingApps: [] };
   const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
 
   applications.forEach((app) => {
@@ -16,6 +16,7 @@ export function buildPracticeReport({ applications, providers, practices }) {
     row.total += 1;
     if (app.submitted_date || SUBMITTED.includes(app.status)) row.submitted += 1;
     if (app.status === "approved") row.approved += 1;
+    if (app.status === "panel_closed") row.panelClosed += 1;
     if (app.status !== "pending") return;
     const note = noteOf(app);
     const reason = pendingReason(note);

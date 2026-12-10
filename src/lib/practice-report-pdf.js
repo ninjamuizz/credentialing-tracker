@@ -41,9 +41,9 @@ export async function buildPracticeReportPdf(rows, generatedAt) {
   y = 115;
 
   heading("1. Applications per practice");
-  table(["Practice", "Total", "Submitted", "Approved", "Pending"],
-    [...rows.map((r) => [r.name, r.total, r.submitted, r.approved, r.pending]), ["All practices", sum("total"), sum("submitted"), sum("approved"), sum("pending")]],
-    [235, 70, 70, 70, 70]);
+  table(["Practice", "Total", "Submitted", "Approved", "Pending", "Panel closed"],
+    [...rows.map((r) => [r.name, r.total, r.submitted, r.approved, r.pending, r.panelClosed]), ["All practices", sum("total"), sum("submitted"), sum("approved"), sum("pending"), sum("panelClosed")]],
+    [175, 60, 65, 60, 55, 100]);
 
   heading("2. Why applications are pending, by practice");
   table(["Practice", "Pending", "Reasons"],
