@@ -14,7 +14,7 @@ export const BLOCKERS = [
   { key: "eligibility", label: "Group / specialty eligibility issue", owner: "Our team", test: /five providers|at least \w+ providers|specialty (is )?(not|isn't)|not available in (the )?dropdown|have to submit the request with/i },
   { key: "docs", label: "Documents or info requested", owner: "Our team", test: /deficien|documents? (are |is )?required|\brequired\b|need(s|ed)? to submit|onboarding form|waiting for information|\bpli\b|\bw-?9\b|\bloi\b|letter of interest|\beft\b|voided check|bank letter|background screening|caqh|re-?attest|malpractice|\bcoi\b|missing/i },
   { key: "contract", label: "Contract to sign / return", owner: "Our team", test: /contract (sent|received|pending|to sign|needs)|agreement (sent|pending|received)|need(s)? to sign|sign and return/i },
-  { key: "closed", label: "Panel closed / out of network", owner: "Payer", test: /panel (is )?closed|not accepting|network (is )?closed|out of network|\boon\b/i },
+  { key: "closed", label: "Panel closed / out of network", owner: "Payer", test: /panel (is )?closed|closed panel|panel (is )?full|panel reopens?|not accepting|network (is )?closed|out of network|\boon\b|closed to new providers|not taking new providers|not enrolling|not credentialing|no openings/i },
   { key: "review", label: "In payer review", owner: "Payer", test: /submitted|in process|under process|under review|processing|tracking id|request id|reference|email sent to the payer|request has been received|assigned out/i },
 ];
 const NO_NOTES = { key: "none", label: "No remarks logged", owner: "Our team" };
