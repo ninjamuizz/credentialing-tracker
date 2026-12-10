@@ -34,11 +34,8 @@ export default function PracticeReportSummary() {
         <KpiCard label="Submitted" value={sum("submitted")} />
         <KpiCard label="Approved" value={sum("approved")} tone="success" />
         <KpiCard label="Pending" value={sum("pending")} tone="danger" />
-        <KpiCard label="Panel closed" value={sum("panelClosed")} hint="re-check in 6 months" />
+        <KpiCard label="Panel closed" value={sum("panelClosed")} hint={`${sum("closedByNote")} from pending notes, re-check in 6 months`} />
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Pending applications are counted as Panel closed when their notes mention: panel closed, closed panel, panel full, panel reopens, not accepting, network closed, out of network, OON, closed to new providers, not taking new providers, not enrolling, not credentialing, no openings.
-      </p>
     </section>
   );
 }
