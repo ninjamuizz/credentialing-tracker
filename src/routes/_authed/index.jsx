@@ -43,6 +43,10 @@ import {
   staleTone,
   todayISO,
 } from "@/lib/tracker";
+import { classifyBlocker } from "@/lib/analytics";
+
+const closedAsPanel = (app) =>
+  app.status === "pending" && classifyBlocker(app).key === "closed" ? { ...app, status: "panel_closed" } : app;
 
 export const Route = createFileRoute("/_authed/")({
   head: () => ({ meta: [{ title: "Dashboard · Credentialing Tracker" }] }),
@@ -107,12 +111,12 @@ function DashboardPage() {
 
   const scopedIds = useMemo(() => new Set(scopedProviders.map((provider) => provider.id)), [scopedProviders]);
   const scopedApps = useMemo(
-    () => applications.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
+    () => applications.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)).map(closedAsPanel),
     [applications, scopedIds, filters.payer, providers],
   );
   const chartSource = useChartApplications(role === "rep", applications);
   const chartApps = useMemo(
-    () => chartSource.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
+    () => chartSource.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)).map(closedAsPanel),
     [chartSource, scopedIds, filters.payer, providers],
   );
   const scopedRequests = useMemo(
