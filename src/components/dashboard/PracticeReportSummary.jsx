@@ -5,14 +5,11 @@ import KpiCard from "@/components/shared/KpiCard";
 import { Button } from "@/components/ui/button";
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
-import useChartApplications from "@/hooks/useChartApplications";
 import { buildPracticeReport } from "@/lib/practice-report";
 
-export default function PracticeReportSummary() {
-  const { applications: own, providers, practices } = useTracker();
-  const role = useAppRole();
-  const isRep = role === "rep";
-  const applications = useChartApplications(isRep, own);
+export default function PracticeReportSummary({ applications, filtered }) {
+  const { providers, practices } = useTracker();
+  const isRep = useAppRole() === "rep";
   const rows = useMemo(() => buildPracticeReport({ applications, providers, practices }), [applications, providers, practices]);
   const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
 
@@ -21,7 +18,9 @@ export default function PracticeReportSummary() {
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground">Practice report</h2>
-          <p className="text-xs text-muted-foreground">Live figures up to today across every practice.</p>
+          <p className="text-xs text-muted-foreground">
+            {filtered ? "Live figures up to today for the selected filters." : "Live figures up to today across every practice."}
+          </p>
         </div>
         {isRep ? null : (
           <Button size="sm" asChild>

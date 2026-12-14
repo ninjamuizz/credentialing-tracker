@@ -99,26 +99,33 @@ function DashboardPage() {
 
   const { providers, practices, applications, requests, notifications, checklistItems, payers } = data;
 
+  const chartSource = useChartApplications(role === "rep", applications);
+  const payerProviderIds = useMemo(
+    () => new Set(filters.payer ? chartSource.filter((app) => app.payer_name === filters.payer).map((app) => app.provider_id) : []),
+    [chartSource, filters.payer],
+  );
+
   const scopedProviders = useMemo(() => {
     const base = role === "client" ? providers.filter((p) => p.practice_id === data.user?.practice_id) : providers;
     return base.filter((provider) => {
       if (filters.practice && provider.practice_id !== filters.practice) return false;
       if (filters.rep && provider.assigned_rep !== filters.rep) return false;
       if (filters.state && !(provider.states || []).includes(filters.state)) return false;
+      if (filters.payer && !payerProviderIds.has(provider.id)) return false;
       return true;
     });
-  }, [providers, role, filters, data.user]);
+  }, [providers, role, filters, data.user, payerProviderIds]);
 
   const scopedIds = useMemo(() => new Set(scopedProviders.map((provider) => provider.id)), [scopedProviders]);
   const scopedApps = useMemo(
     () => applications.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)).map(closedAsPanel),
     [applications, scopedIds, filters.payer, providers],
   );
-  const chartSource = useChartApplications(role === "rep", applications);
-  const chartApps = useMemo(
-    () => chartSource.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)).map(closedAsPanel),
+  const reportApps = useMemo(
+    () => chartSource.filter((app) => scopedIds.has(app.provider_id) && matchesFilters(app, { payer: filters.payer }, providers)),
     [chartSource, scopedIds, filters.payer, providers],
   );
+  const chartApps = useMemo(() => reportApps.map(closedAsPanel), [reportApps]);
   const scopedRequests = useMemo(
     () => requests.filter((request) => scopedIds.has(request.provider_id)),
     [requests, scopedIds],
@@ -225,7 +232,7 @@ function DashboardPage() {
         />
       </PageHeader>
 
-      {role === "admin" || role === "manager" || role === "rep" ? <PracticeReportSummary /> : null}
+      {role === "admin" || role === "manager" || role === "rep" ? <PracticeReportSummary applications={reportApps} filtered={Object.values(filters).some(Boolean)} /> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard

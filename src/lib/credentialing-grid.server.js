@@ -1,5 +1,6 @@
 import { providerKey, sheetKey, sheetText, sheetStatus, sheetDate, sheetLine, sheetEvents } from "@/lib/credentialing-sheet";
 import { syncSheetFollowups } from "@/lib/sheet-followups.server";
+import { normalizePayerName } from "@/lib/payer-names";
 import { readCredentialingRows } from "@/lib/credentialing-file.server";
 
 export async function importCredentialingGrid({ client, user, fileUrl, practiceId }) {
@@ -29,15 +30,15 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
   const changes = [], counts = { createdProviders: 0, createdApplications: 0, updatedApplications: 0, createdFollowups: 0, rows: rows.length, skipped: 0 };
   for (const row of rows) {
     const provider = selectedProviders.find((item) => providerKey(item.full_name) === providerKey(row.provider_name));
-    const payerName = sheetText(row.payer), status = sheetStatus(row.status);
+    const rawPayer = sheetText(row.payer), payerName = normalizePayerName(rawPayer), status = sheetStatus(row.status);
     const state = sheetText(row.state) || practice.state || (provider.states?.length === 1 ? provider.states[0] : "");
     const candidates = apps.filter((app) => app.provider_id === provider.id && sheetKey(app.payer_name) === sheetKey(payerName));
     const existing = candidates.find((app) => (app.state || "") === state) || (candidates.length === 1 && !candidates[0].state ? candidates[0] : null);
     let payer = payers.find((item) => sheetKey(item.name) === sheetKey(payerName));
-    if (!payer) { payer = await client.entities.Payer.create({ name: payerName, type: sheetLine(payerName), states: state ? [state] : [], active: true }); payers.push(payer); }
+    if (!payer) { payer = await client.entities.Payer.create({ name: payerName, type: sheetLine(rawPayer), states: state ? [state] : [], active: true }); payers.push(payer); }
     const dates = sheetEvents(row.followup_date_remarks).map((entry) => entry.date).filter(Boolean).sort();
     const patch = {
-      provider_id: provider.id, payer_id: payer.id, payer_name: payerName, state, line_of_business: sheetLine(payerName), status,
+      provider_id: provider.id, payer_id: payer.id, payer_name: payerName, state, line_of_business: sheetLine(rawPayer), status,
       sheet_status: sheetText(row.status), sheet_submission_date: sheetText(row.submission_date), submitted_date: sheetDate(row.submission_date),
       turnaround_time: sheetText(row.turnaround_time), payer_stated_processing_days: Number(sheetText(row.turnaround_time).match(/\d+/)?.[0]) || null,
       remarks: sheetText(row.remarks), followup_remarks: sheetText(row.followup_date_remarks), source_file_uri: fileUrl,
@@ -50,7 +51,7 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
     else { app = await client.entities.Application.create({ ...patch, assigned_rep: provider.assigned_rep || "" }); apps.push(app); counts.createdApplications++; }
     if (!existing || fromStatus !== status) await client.entities.StatusHistory.create({ application_id: app.id, from_status: fromStatus, to_status: status, reason: "Manual credentialing sheet synchronization", changed_by: user.full_name || user.email, date: new Date().toISOString() });
     if (!targets.some((target) => target.provider_id === provider.id && sheetKey(target.payer_name) === sheetKey(payerName) && (target.state || "") === state)) {
-      const target = await client.entities.ProviderPayerTarget.create({ provider_id: provider.id, payer_id: payer.id, payer_name: payerName, state, line_of_business: sheetLine(payerName), source: "import" }); targets.push(target);
+      const target = await client.entities.ProviderPayerTarget.create({ provider_id: provider.id, payer_id: payer.id, payer_name: payerName, state, line_of_business: sheetLine(rawPayer), source: "import" }); targets.push(target);
     }
     counts.createdFollowups += await syncSheetFollowups(client, app, row, followups, user);
     changes.push({ type: existing ? "application_updated" : "application_created", detail: `${provider.full_name} · ${payerName} · ${sheetText(row.status) || "Not started"}` });
