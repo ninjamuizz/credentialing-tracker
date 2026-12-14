@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTracker } from "@/lib/TrackerContext";
 import { useAppRole } from "@/lib/roles";
 import { useServerFn } from "@tanstack/react-start";
-import { setTeamRole } from "@/lib/team-fns";
+import { setTeamPractice, setTeamRole } from "@/lib/team-fns";
 
 const ROLES = [
   { value: "admin", label: "Admin" },
@@ -44,6 +44,7 @@ export default function TeamPanel() {
   }, []);
 
   const setRole = useServerFn(setTeamRole);
+  const setPractice = useServerFn(setTeamPractice);
   const changeRole = async (user, appRole) => {
     try {
       await setRole({ data: { userId: user.id, appRole } });
@@ -56,7 +57,7 @@ export default function TeamPanel() {
 
   const changePractice = async (user, practiceId) => {
     try {
-      await base44.entities.User.update(user.id, { practice_id: practiceId === "none" ? "" : practiceId });
+      await setPractice({ data: { userId: user.id, practiceId: practiceId === "none" ? "" : practiceId } });
       setUsers((current) =>
         current.map((item) => (item.id === user.id ? { ...item, practice_id: practiceId === "none" ? "" : practiceId } : item)),
       );

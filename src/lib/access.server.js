@@ -29,17 +29,12 @@ export async function vaultGate(client, user, vaultKey) {
   return error;
 }
 
-/** Refuses private files that belong to records the caller may not read. */
+/** Non-admins may only use private files they uploaded themselves. */
 export async function assertFileAccess(client, user, fileUri) {
-  if (!fileUri.startsWith("mp/private/") || user.role === "admin") return;
-  const [assignments, applications] = await Promise.all([
-    client.entities.ApplicationAssignment.filter({ proof_file_uri: fileUri }),
-    client.entities.Application.count({ source_file_uri: fileUri }),
-  ]);
-  const blocked =
-    applications > 0 ||
-    assignments.some((a) => a.assignee_email !== user.email && a.assigned_by_email !== user.email);
-  if (blocked) {
+  if (user.role === "admin") return;
+  const isPrivate = /^(?:mp\/)?private[/:]/.test(fileUri);
+  if (!isPrivate) return;
+  if (!fileUri.includes(`/app-users/${user.id}/`)) {
     throw Object.assign(new Error("That file belongs to another record. Upload your own copy."), { status: 403 });
   }
 }

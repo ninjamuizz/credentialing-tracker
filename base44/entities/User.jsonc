@@ -31,7 +31,14 @@
     "practice_id": {
       "type": "string",
       "title": "Client practice",
-      "description": "For client accounts: the only practice they can see."
+      "description": "For client accounts: the only practice they can see.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "rep_name": {
       "type": "string",

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { isManager, requireUser } from "@/lib/auth-middleware";
+import { assertFileAccess } from "@/lib/access.server";
 
 const id = z.string().min(1).max(100);
 export const listAssignments = createServerFn({ method: "GET" }).middleware([requireUser])
@@ -59,6 +60,7 @@ export const completeAssignment = createServerFn({ method: "POST" }).middleware(
     if (assignment.assignee_email.toLowerCase() !== user.email.toLowerCase()) throw new Error("Only the assigned person can complete this work.");
     if (assignment.status === "done") return { ok: true };
     const client = context.getBase44().asServiceRole;
+    await assertFileAccess(client, user, data.fileUri);
     await client.entities.ApplicationAssignment.update(assignment.id, { status: "done", proof_file_uri: data.fileUri, proof_file_name: data.fileName, completion_notes: data.notes, completed_at: new Date().toISOString(), completed_by_email: user.email });
     await client.entities.Notification.updateMany({ kind: `assignment:${assignment.id}`, assignee_email: assignment.assignee_email, cleared: false }, { $set: { cleared: true } });
     await client.entities.Notification.create({ title: `Assignment completed: ${assignment.payer_name}`, message: `${assignment.assignee_name} completed work for ${assignment.provider_name} with a screenshot.`, assignee_email: assignment.assigned_by_email, priority: "normal", kind: `assignment:done:${assignment.id}`, link: "/assigning", provider_id: assignment.provider_id, cleared: false });
