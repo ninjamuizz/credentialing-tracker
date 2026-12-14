@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { isManager, requireUser } from "@/lib/auth-middleware";
 import { assertFileAccess } from "@/lib/access.server";
+import { logAssignmentSubmission } from "@/lib/assignment-submission.server";
 
 const id = z.string().min(1).max(100);
 export const listAssignments = createServerFn({ method: "GET" }).middleware([requireUser])
@@ -62,8 +63,27 @@ export const completeAssignment = createServerFn({ method: "POST" }).middleware(
     const client = context.getBase44().asServiceRole;
     await assertFileAccess(client, user, data.fileUri);
     await client.entities.ApplicationAssignment.update(assignment.id, { status: "done", proof_file_uri: data.fileUri, proof_file_name: data.fileName, completion_notes: data.notes, completed_at: new Date().toISOString(), completed_by_email: user.email });
+    await logAssignmentSubmission(client, assignment, user, data);
     await client.entities.Notification.updateMany({ kind: `assignment:${assignment.id}`, assignee_email: assignment.assignee_email, cleared: false }, { $set: { cleared: true } });
     await client.entities.Notification.create({ title: `Assignment completed: ${assignment.payer_name}`, message: `${assignment.assignee_name} completed work for ${assignment.provider_name} with a screenshot.`, assignee_email: assignment.assigned_by_email, priority: "normal", kind: `assignment:done:${assignment.id}`, link: "/assigning", provider_id: assignment.provider_id, cleared: false });
     await client.entities.AuditLog.create({ actor: user.full_name || user.email, actor_email: user.email, action: "update", entity: "ApplicationAssignment", entity_id: assignment.id, summary: `Completed ${assignment.payer_name} assignment with screenshot proof` });
+    return { ok: true };
+  });
+export const replaceAssignmentProof = createServerFn({ method: "POST" }).middleware([requireUser])
+  .validator(z.object({ id, fileUri: z.string().min(1).max(2048).refine((uri) => /^(?:mp\/)?private[/:]/.test(uri), "Upload a private screenshot."), fileName: z.string().min(1).max(255).regex(/\.(png|jpe?g|webp|gif)$/i) }))
+  .handler(async ({ data, context }) => {
+    const user = context.user;
+    const client = context.getBase44().asServiceRole;
+    const assignment = await client.entities.ApplicationAssignment.get(data.id);
+    const mine = assignment.assignee_email.toLowerCase() === user.email.toLowerCase();
+    if (!mine && !isManager(user)) throw new Error("Only the assigned person or a manager can change this screenshot.");
+    if (assignment.status !== "done") throw new Error("Only completed assignments have a screenshot to change.");
+    await assertFileAccess(client, user, data.fileUri);
+    await client.entities.ApplicationAssignment.update(assignment.id, { proof_file_uri: data.fileUri, proof_file_name: data.fileName });
+    const app = await client.entities.Application.get(assignment.application_id);
+    if (!app.submission_screenshot || app.submission_screenshot === assignment.proof_file_uri) {
+      await client.entities.Application.update(app.id, { submission_screenshot: data.fileUri, submission_screenshot_name: data.fileName });
+    }
+    await client.entities.AuditLog.create({ actor: user.full_name || user.email, actor_email: user.email, action: "update", entity: "ApplicationAssignment", entity_id: assignment.id, summary: `Replaced screenshot on ${assignment.payer_name} for ${assignment.provider_name}` });
     return { ok: true };
   });

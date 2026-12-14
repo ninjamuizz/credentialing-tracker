@@ -1,5 +1,6 @@
 import CompletionProof from "@/components/assigning/CompletionProof";
 import ProofImage from "@/components/assigning/ProofImage";
+import ReplaceProof from "@/components/assigning/ReplaceProof";
 import { useTracker } from "@/lib/TrackerContext";
 import { formatDateTime } from "@/lib/tracker";
 import { useIsManager } from "@/lib/roles";
@@ -20,6 +21,7 @@ export default function AssignmentCard({ assignment }) {
     {assignment.instructions ? <p className="mt-3 whitespace-pre-wrap break-words text-xs">{assignment.instructions}</p> : null}
     {assignment.completion_notes ? <p className="mt-3 whitespace-pre-wrap break-words text-xs">{assignment.completion_notes}</p> : null}
     {assignment.proof_file_uri ? <ProofImage uri={assignment.proof_file_uri} name={assignment.proof_file_name} /> : null}
+    {(mine || isManager) && assignment.status === "done" ? <ReplaceProof assignment={assignment} /> : null}
     {mine && assignment.status === "assigned" ? <CompletionProof assignment={assignment} /> : null}
     {isManager ? <RemoveAssignmentButton assignment={assignment} /> : null}
   </article>;
