@@ -1,7 +1,6 @@
 import { secrets } from "base44:runtime";
 import { CHECKLIST_TEMPLATE } from "@/lib/constants";
 import { portalLink } from "@/lib/portal-links";
-import { normalizePayerName } from "@/lib/payer-names";
 
 const DAY = 86400000;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -32,7 +31,7 @@ const cleanPayerName = (value) => {
     "HARVARD PILGRIM HEALTH": "Harvard Pilgrim Health",
     "PSYCHIATRIC CONSULTANTS WELLNESS OF ATLANTA": "Psychiatric Consultants Wellness of Atlanta",
   };
-  return normalizePayerName(fixes[raw.toUpperCase()] || raw);
+  return fixes[raw.toUpperCase()] || raw;
 };
 
 const num = (value) => {

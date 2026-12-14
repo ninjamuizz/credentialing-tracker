@@ -1,6 +1,5 @@
 import { providerKey, sheetKey, sheetText, sheetStatus, sheetDate, sheetLine, sheetEvents } from "@/lib/credentialing-sheet";
 import { syncSheetFollowups } from "@/lib/sheet-followups.server";
-import { normalizePayerName } from "@/lib/payer-names";
 import { readCredentialingRows } from "@/lib/credentialing-file.server";
 
 export async function importCredentialingGrid({ client, user, fileUrl, practiceId }) {
@@ -30,7 +29,7 @@ export async function importCredentialingGrid({ client, user, fileUrl, practiceI
   const changes = [], counts = { createdProviders: 0, createdApplications: 0, updatedApplications: 0, createdFollowups: 0, rows: rows.length, skipped: 0 };
   for (const row of rows) {
     const provider = selectedProviders.find((item) => providerKey(item.full_name) === providerKey(row.provider_name));
-    const rawPayer = sheetText(row.payer), payerName = normalizePayerName(rawPayer), status = sheetStatus(row.status);
+    const rawPayer = sheetText(row.payer), payerName = rawPayer, status = sheetStatus(row.status);
     const state = sheetText(row.state) || practice.state || (provider.states?.length === 1 ? provider.states[0] : "");
     const candidates = apps.filter((app) => app.provider_id === provider.id && sheetKey(app.payer_name) === sheetKey(payerName));
     const existing = candidates.find((app) => (app.state || "") === state) || (candidates.length === 1 && !candidates[0].state ? candidates[0] : null);
