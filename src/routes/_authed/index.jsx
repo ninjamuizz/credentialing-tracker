@@ -36,7 +36,6 @@ import {
   formatDate,
   matchesFilters,
   missingByCategory,
-  portfolioStatusMix,
   portfolioTotals,
   providerReadiness,
   requestFunnel,
@@ -142,7 +141,8 @@ function DashboardPage() {
 
   const goodToGo = readiness.filter((row) => row.readiness.status === "good_to_go").length;
   const blocked = readiness.filter((row) => row.readiness.status === "blocked").length;
-  const mix = portfolioStatusMix(scopedProviders, chartApps, scopedIds);
+  // Counted only from real application records, so every card and chart uses the same numbers.
+  const mix = chartApps.reduce((acc, app) => ({ ...acc, [app.status]: (acc[app.status] || 0) + 1 }), {});
   const { total: effectiveTotal, open: effectiveOpen, awaiting: effectiveAwaiting } = portfolioTotals(mix);
   const overdueFollowups = chartApps.filter(
     (app) => ACTIVE_STATUSES.includes(app.status) && app.next_followup_date && app.next_followup_date < todayISO(),
@@ -250,7 +250,7 @@ function DashboardPage() {
           icon={AlertTriangle}
         />
         <KpiCard label="Open applications" value={effectiveOpen} hint={`${effectiveTotal} in total`} tone="info" icon={FileCheck2} />
-        <KpiCard label="Awaiting approval" value={effectiveAwaiting} hint="submitted or in process" tone="warning" icon={Clock} />
+        <KpiCard label="Awaiting approval" value={effectiveAwaiting} hint="submitted, incl. in process" tone="warning" icon={Clock} />
         <KpiCard
           label="Overdue follow-ups"
           value={overdueFollowups.length}
