@@ -10,7 +10,7 @@ export default function useChartApplications(enabled, ownApps) {
   useEffect(() => {
     if (!enabled) return;
     fetchAll().then(setAllApps);
-  }, [enabled, fetchAll, ownApps.length]);
+  }, [enabled, fetchAll, ownApps]);
 
   return enabled && allApps ? allApps : ownApps;
 }

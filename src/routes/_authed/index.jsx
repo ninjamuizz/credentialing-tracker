@@ -68,7 +68,7 @@ const STATUS_COLORS = {
 
 const STATUS_LABELS = {
   not_started: "Not started",
-  submitted: "Submitted",
+  submitted: "Submitted (incl. in process)",
   in_process: "In process",
   pending: "Pending",
   panel_closed: "Panel closed",
@@ -280,7 +280,7 @@ function DashboardPage() {
         <SectionCard className="lg:col-span-5" title="Status mix" description="Share of all applications in view">
           {effectiveTotal > 0 ? (
             <DonutChart
-              data={Object.entries(mix)
+              data={Object.entries({ ...mix, submitted: (mix.submitted || 0) + (mix.in_process || 0), in_process: 0 })
                 .filter(([, value]) => value > 0)
                 .map(([status, value]) => ({
                   name: STATUS_LABELS[status] || status,

@@ -30,7 +30,7 @@ export default function PracticeReportSummary({ applications, filtered }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiCard label="Applications" value={sum("total")} />
-        <KpiCard label="Submitted" value={sum("submitted")} />
+        <KpiCard label="Submitted" value={sum("submitted")} hint="includes in process (under review)" />
         <KpiCard label="Approved" value={sum("approved")} tone="success" />
         <KpiCard label="Pending" value={sum("pending")} tone="danger" />
         <KpiCard label="Panel closed" value={sum("panelClosed")} hint={`${sum("closedByNote")} from pending notes, re-check in 6 months`} />
