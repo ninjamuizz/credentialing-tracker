@@ -7,10 +7,10 @@ export const DOWNLOAD_LOG_KEY = ["practice-report-downloads"];
 
 const when = (value) => new Date(value).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
 
-export default function DownloadLog() {
+export default function DownloadLog({ entity = "PracticeReport" }) {
   const { data, isLoading } = useQuery({
-    queryKey: DOWNLOAD_LOG_KEY,
-    queryFn: () => base44.entities.AuditLog.filter({ entity: "PracticeReport", action: "export" }, { sort: "-created_date", limit: 10 }),
+    queryKey: [...DOWNLOAD_LOG_KEY, entity],
+    queryFn: () => base44.entities.AuditLog.filter({ entity, action: "export" }, { sort: "-created_date", limit: 10 }),
   });
   const items = data?.items || [];
   return (
